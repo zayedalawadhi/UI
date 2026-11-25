@@ -1,0 +1,762 @@
+{
+  "@@locale": "zh",
+  "appTitle": "流光",
+  "appSubtitle": "对话，与独属于你的AI一起",
+  "chat": "对话",
+  "settings": "设置",
+  "about": "关于",
+  "conversations": "对话记录",
+  "newConversation": "新对话",
+  "noConversations": "暂无对话记录",
+  "createNewConversation": "创建新对话",
+  "aiAssistant": "AI 助手",
+  "startChatting": "开始与AI对话吧！",
+  "pleaseConfigureAPI": "请先配置API设置才能开始对话",
+  "settingsButton": "设置",
+  "needConfiguration": "需要配置",
+  "configureAPIPrompt": "请先在设置中配置API端点和密钥",
+  "cancel": "取消",
+  "confirm": "确定",
+  "save": "保存",
+  "delete": "删除",
+  "edit": "编辑",
+  "ok": "确定",
+  "goToSettings": "去设置",
+  "clearConversation": "清除当前对话",
+  "clearConversationConfirm": "确定要清除当前对话的所有消息吗？",
+  "deleteConversation": "删除对话",
+  "deleteConversationConfirm": "确定要删除对话\"{title}\"吗？此操作无法撤销。",
+  "@deleteConversationConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "editConversationTitle": "编辑对话标题",
+  "enterConversationTitle": "输入对话标题",
+  "saveSuccess": "保存成功",
+  "settingsSaved": "设置已保存",
+  "saveFailed": "保存失败",
+  "saveError": "保存设置时出错: {error}",
+  "@saveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSettings": "重置设置",
+  "resetSettingsConfirm": "确定要恢复默认设置吗？这将清除所有当前配置。",
+  "exportSettings": "导出设置",
+  "exportSuccess": "导出成功",
+  "exportLocation": "设置已成功导出到{location}：\n{path}",
+  "@exportLocation": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFailed": "导出失败",
+  "exportError": "导出设置时出错: {error}\n\n请确保应用有存储权限，并检查存储空间是否充足。",
+  "@exportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importSettings": "导入设置",
+  "importSettingsConfirm": "这将覆盖当前设置，确定要导入吗？",
+  "importSuccess": "导入成功",
+  "settingsImported": "设置已成功导入。",
+  "importFailed": "导入失败",
+  "importError": "导入设置时出错: {error}",
+  "@importError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "error": "错误",
+  "responseInterrupted": "响应中断，应用可能意外退出",
+  "yesterday": "昨天",
+  "daysAgo": "{days}天前",
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "editTitle": "编辑标题",
+  "deleteConversation2": "删除对话",
+  "userInfo": "用户信息",
+  "userProfile": "个人资料",
+  "userProfileDesc": "设置头像和用户名",
+  "basicSettings": "基础设置",
+  "apiType": "API格式",
+  "openaiApi": "OpenAI API",
+  "geminiApi": "Gemini API",
+  "deepseekApi": "DeepSeek API",
+  "claudeApi": "Claude API",
+  "siliconflowApi": "SiliconFlow API",
+  "minimaxApi": "MiniMax API",
+  "zhipuApi": "ZhipuAI API",
+  "kimiApi": "Kimi API",
+  "lmsApi": "LM-Studio API",
+  "grokApi": "Grok API",
+  "openrouterApi": "OpenRouter API",
+  "otherApi": "Other API",
+  "mimoApi": "XiaoMi MiMo API",
+  "apiTypeDesc": "选择AI服务提供商",
+  "apiEndpoint": "API端点",
+  "apiEndpointPlaceholder": "输入API端点URL",
+  "apiEndpointDesc": "例如: https://api.openai.com/v1",
+  "apiKey": "API密钥",
+  "apiKeyPlaceholder": "输入API密钥",
+  "apiKeyDesc": "从AI服务提供商获取的认证密钥",
+  "modelSettings": "模型设置",
+  "model": "模型",
+  "modelPlaceholder": "输入模型名称",
+  "modelDesc": "例如: gpt-5, deepseek-chat",
+  "maxTokens": "最大Token数",
+  "maxTokensPlaceholder": "输入最大Token数",
+  "maxTokensDesc": "限制单次回复的长度，建议6000-10000",
+  "systemPrompt": "System Prompt",
+  "systemPromptPlaceholder": "输入 System Prompt",
+  "systemPromptDesc": "例如：始终使用中文回答",
+  "temperature": "温度",
+  "temperatureDesc": "控制回复的随机性，0.0-2.0，数值越高回复越有创意",
+  "historyConversation": "历史对话",
+  "enableHistory": "启用历史对话",
+  "enableHistoryDesc": "开启后AI会记住之前的对话内容，提供更连贯的回复",
+  "historyRounds": "历史对话轮数",
+  "historyRoundsPlaceholder": "输入历史对话轮数",
+  "historyRoundsDesc": "AI记住的历史对话轮数，建议5-20轮，过多可能超出Token限制",
+  "conversationTitle": "对话标题",
+  "autoGenerateTitle": "自动生成标题",
+  "autoGenerateTitleDesc": "对话进行若干轮后，AI会根据内容自动生成标题",
+  "generateTiming": "生成时机",
+  "generateTimingDesc": "设置多少轮对话后自动生成标题",
+  "rounds": "轮",
+  "appearance": "应用外观",
+  "followSystem": "跟随系统设置",
+  "followSystemDesc": "自动跟随系统颜色模式",
+  "appColor": "应用颜色",
+  "lightMode": "浅色模式",
+  "darkMode": "暗色模式",
+  "followSystemSetting": "跟随系统设置中（{mode}）",
+  "@followSystemSetting": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "selectColorMode": "选择应用颜色模式",
+  "others": "其他",
+  "resetToDefault": "重置为默认设置",
+  "commonApiEndpoints": "常用 API 端点",
+  "commonApiEndpointsContent": "OpenAI: https://api.openai.com/v1\n\nDeepSeek: https://api.deepseek.com\n\n阿里云: https://dashscope.aliyuncs.com/api/v1\n\n请根据您使用的 AI 服务提供商填写相应的端点地址。",
+  "commonModels": "常用模型",
+  "commonModelsContent": "OpenAI:\n• gpt-5\n\nDeepSeek:\n• deepseek-chat\n• deepseek-reasoner\n\n请根据您的 API 端点选择相应的模型。",
+  "appInfo": "应用信息",
+  "version": "版本",
+  "buildDate": "构建日期",
+  "developer": "开发者",
+  "features": "功能特性",
+  "intelligentConversation": "智能对话",
+  "intelligentConversationDesc": "支持与多种AI模型进行自然语言对话",
+  "fileProcessing": "文件处理",
+  "fileProcessingDesc": "支持上传图片、文档等多种文件格式",
+  "historyRecords": "历史记录",
+  "historyRecordsDesc": "自动保存对话历史，支持上下文记忆",
+  "customSettings": "自定义设置",
+  "customSettingsDesc": "灵活配置API参数、主题和个性化选项",
+  "licenses": "开源许可",
+  "sponsor": "赞助",
+  "sponsorDesc": "如果觉得这个应用对你有帮助，欢迎扫码赞助支持开发",
+  "copyright": "© 2026 幻梦official",
+  "copyrightNotice": "本应用仅供学习和研究使用",
+  "copyrightTerms": "使用前请确保遵守相关API服务条款",
+  "profileSaved": "用户信息已保存",
+  "saveProfileError": "保存用户信息时出错: {error}",
+  "@saveProfileError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pickAvatarFailed": "选择头像失败",
+  "takePhotoFailed": "拍照失败",
+  "selectEmojiAvatar": "选择表情头像",
+  "selectAvatar": "选择头像",
+  "selectFromGallery": "从相册选择",
+  "takePhoto": "拍照",
+  "selectEmoji": "选择表情",
+  "tapToChangeAvatar": "点击更换头像",
+  "username": "用户名",
+  "usernameHint": "AI会使用这个名字来称呼你",
+  "enterYourUsername": "输入你的用户名",
+  "gender": "性别",
+  "genderHint": "选择您的性别",
+  "male": "男",
+  "female": "女",
+  "selectGender": "选择性别",
+  "aboutUserProfile": "关于用户信息",
+  "aboutUserProfileContent": "• 头像：可以选择照片或表情作为头像，会在聊天界面显示\n• 用户名：AI会在对话中使用这个名字称呼你\n• 所有信息仅存储在本地，不会上传到服务器",
+  "selectPresetRole": "选择预设角色",
+  "selectPresetRoleMessage": "选择一个预设角色来应用相应的系统提示词",
+  "closePresetMode": "关闭预设模式",
+  "continueAction": "继续",
+  "deepThinking": "深度思考",
+  "rolePlay": "角色扮演",
+  "language": "语言",
+  "interfaceLanguage": "界面语言",
+  "selectInterfaceLanguage": "选择应用界面语言",
+  "thinkChain": "思考链",
+  "expandChain": "查看推理过程",
+  "downloadDirectory": "下载目录",
+  "externalStorageDirectory": "外部存储目录",
+  "appDocumentsDirectory": "应用文档目录",
+  "imagePreview": "图片预览",
+  "unableToLoadImage": "无法加载图片",
+  "errorPrefix": "错误",
+  "fileTooLarge": "文件过大",
+  "fileTooLargeMessage": "选择的文件总大小{size}超过{limit}限制。请选择较小的文件。",
+  "@fileTooLargeMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTooLargeWarning": "文件过大警告",
+  "fileTooLargeWarningMessage": "以下文件超过{limit}限制，可能无法正确处理：\n\n{files}\n\n是否继续上传？",
+  "@fileTooLargeWarningMessage": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "noValidFiles": "无有效文件",
+  "noValidFilesMessage": "没有成功处理任何文件，请重试。",
+  "selectFileFailed": "选择文件失败",
+  "selectFileFailedMessage": "错误：{error}",
+  "@selectFileFailedMessage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "user": "用户",
+  "ai": "AI",
+  "unknownError": "未知错误",
+  "attachmentInfo": "附件: {fileName} ({fileSize}, {mimeType})",
+  "@attachmentInfo": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentCannotRead": " - 无法读取内容",
+  "unknownMimeType": "未知类型",
+  "responseBlocked": "响应被安全过滤器阻止",
+  "apiError": "API错误: {message} (状态码: {statusCode})",
+  "@apiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "configureApiKeyFirst": "请先在设置中配置API密钥",
+  "selectModelFirst": "请先选择一个模型",
+  "messageInputPlaceholder": "输入消息...",
+  "configureApiSettingsFirst": "请先配置API设置",
+  "baseSystemPrompt": "请在对话中适当地使用\"{username}\"这个名字来称呼用户，并使用中文回答。",
+  "@baseSystemPrompt": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "requestTimeout": "请求超时：服务器响应时间过长，请检查网络连接或稍后重试。错误详情: {error}",
+  "@requestTimeout": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkConnectionFailed": "网络连接失败：无法连接到服务器，请检查网络连接。错误详情: {error}",
+  "@networkConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "securityConnectionFailed": "安全连接失败：SSL/TLS握手失败，请检查系统时间或网络设置。错误详情: {error}",
+  "@securityConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionError": "连接错误：网络连接出现问题，请检查网络设置。错误详情: {error}",
+  "@connectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "httpProtocolError": "HTTP协议错误：请求处理失败，请稍后重试。错误详情: {error}",
+  "@httpProtocolError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCommunicationFailed": "网络通信失败: {error}",
+  "@networkCommunicationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileNotFound": "文件 {fileName} 不存在或已删除",
+  "@providerFileNotFound": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileTooLarge": "文件 {fileName} ({fileSize}) 过大，无法处理",
+  "@providerFileTooLarge": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileProcessError": "处理文件 {fileName} 时出错: {error}",
+  "@providerFileProcessError": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileContent": "文件: {fileName} ({fileSize})\n内容:\n{content}",
+  "@providerFileContent": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "providerAttachmentCannotRead": "附件: {fileName} ({fileSize}, {mimeType}) - 无法读取内容",
+  "@providerAttachmentCannotRead": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "providerAttachmentInfo": "附件: {fileName} ({fileSize}, {mimeType})",
+  "@providerAttachmentInfo": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "providerTotalSizeExceeded": "附件总大小超过{limit}MB限制",
+  "@providerTotalSizeExceeded": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "providerInvalidResponseFormat": "API返回了无效的响应格式",
+  "providerMissingMessageField": "API响应中缺少message字段",
+  "providerInvalidResponseFormatWithCode": "API错误: 无效的响应格式 (状态码: {statusCode})",
+  "@providerInvalidResponseFormatWithCode": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerApiError": "API错误: {message} (状态码: {statusCode})",
+  "@providerApiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerStreamingTimeout": "流式响应超时：超过{seconds}秒未收到新数据",
+  "@providerStreamingTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "providerUnknownError": "未知错误",
+  "providerUser": "用户",
+  "providerAi": "AI",
+  "providerTitleGenSystemPrompt": "根据用户的语言和对话内容生成一个简短、准确的中文标题，不超过15个字。只返回标题，不要加引号或其他格式。",
+  "providerTitleGenUserPrompt": "请根据对话内容生成一个中文的简短标题：\n\n{conversationSummary}",
+  "@providerTitleGenUserPrompt": {
+    "placeholders": {
+      "conversationSummary": {
+        "type": "String"
+      }
+    }
+  },
+  "providerMultimediaNotSupported": "\n提示: DeepSeek 不支持处理视频、音频等多媒体文件",
+  "providerGeminiInvalidResponse": "Gemini API返回了无效的响应格式",
+  "providerGeminiMissingCandidates": "Gemini API响应中缺少candidates字段",
+  "providerGeminiInvalidFormat": "无效的Gemini API响应格式",
+  "providerGeminiError": "Gemini API错误: {message} (状态码: {statusCode})",
+  "@providerGeminiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerGeminiStreamingTimeout": "Gemini流式响应超时：超过{seconds}秒未收到新数据",
+  "@providerGeminiStreamingTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "providerGeminiInvalidFormatWithCode": "Gemini API错误: 无效的响应格式 (状态码: {statusCode})",
+  "@providerGeminiInvalidFormatWithCode": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerResponseBlocked": "响应被安全过滤器阻止",
+  "platformAndModel": "模型与平台",
+  "platformAndModelDesc": "管理多个AI平台和模型配置",
+  "addPlatform": "添加平台",
+  "editPlatform": "编辑平台",
+  "platformType": "平台类型",
+  "platformNamePlaceholder": "平台名称",
+  "endpointPlaceholder": "API端点URL",
+  "apiKeyPlaceholder": "API密钥",
+  "configured": "已配置",
+  "notConfigured": "未配置",
+  "models": "个模型",
+  "available": "可用",
+  "current": "当前",
+  "currentModel": "当前模型",
+  "manageModels": "管理模型",
+  "refreshModels": "刷新模型",
+  "noModelsAvailable": "暂无可用模型",
+  "noModelSelected": "未选择模型",
+  "modelsRefreshed": "模型列表已刷新",
+  "refreshModelsError": "刷新模型失败: {error}",
+  "@refreshModelsError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlatform": "删除平台",
+  "deletePlatformConfirm": "确定要删除平台 \"{name}\" 吗？",
+  "@deletePlatformConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToPlatform": "切换到此平台",
+  "switchedToPlatform": "已切换到 {name}",
+  "@switchedToPlatform": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addModelTitle": "添加模型",
+  "modelNamePh": "模型名称",
+  "addModelBtn": "添加",
+  "deleteModelTitle": "删除模型",
+  "deleteModelConfirm": "确定要删除模型 \"{model}\" 吗？",
+  "@deleteModelConfirm": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteModelBtn": "删除选中",
+  "selectModelToDelete": "请先选择要删除的模型",
+  "add": "添加",
+  "delete": "删除",
+  "addNewModel": "添加新模型",
+  "clickAddToCreate": "点击上方 + 按钮添加模型",
+  "noPlatformsConfigured": "暂无平台配置",
+  "addPlatformHint": "点击右上角 + 添加您的第一个AI平台",
+  "exportConversation": "导出对话",
+  "exportFormat": "导出格式",
+  "exportFormatTxt": "纯文本 (.txt)",
+  "exportFormatJson": "JSON (.json)",
+  "exportFormatLumenflow": "Lumenflow (.lumenflow)",
+  "exportFormatPdf": "PDF (.pdf)",
+  "exportConversationSuccess": "对话导出成功",
+  "exportConversationFailed": "对话导出失败",
+  "exportConversationError": "导出对话时出错: {error}",
+  "@exportConversationError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportConversationTitle": "对话标题: ",
+  "exportCreatedTime": "创建时间: ",
+  "exportUpdatedTime": "更新时间: ",
+  "exportMessageCount": "消息数量: ",
+  "exportReasoningProcess": "[思考过程]",
+  "exportAttachments": "[附件: {count}个]",
+  "@exportAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBytes": "字节",
+  "exportConversationNotFound": "对话不存在",
+  "exportThinkingProcess": "思考过程",
+  "exportAttachmentsLabel": "附件",
+  "notificationSettings": "通知设置",
+  "enableNotification": "启用通知",
+  "enableNotificationDesc": "在AI回复完成时收到通知提醒",
+  "dataManagement": "数据管理",
+  "liveUpdateAIResponse": "回复",
+  "enableLiveUpdate": "实时更新",
+  "enableLiveUpdateDesc": "在AI回复期间显示Android 16实时更新通知",
+  "languageChanged": "语言已更改",
+  "restartAppToApplyLanguage": "语言更改需要重启应用才能生效",
+  "loading": "加载中",
+  "copyMessage": "复制消息",
+  "copySuccess": "已复制到剪贴板",
+  "copyFailed": "复制失败",
+  "copyError": "复制时出错: {error}",
+  "@copyError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "copySuccessTitle": "复制成功",
+  "copyFailedTitle": "复制失败",
+  "copyCode": "复制",
+  "copied": "已复制",
+  "aiResponseDisclaimer": "内容仅供参考，请仔细甄别",
+  "advancedSettings": "高级",
+  "advancedSettingsSubtitle": "设定应用行为",
+  "userProfileSubtitle": "个性化您的账户信息",
+  "platformAndModelSubtitle": "配置 AI 平台与模型",
+  "apiTypeSubtitle": "设置 API 连接参数",
+  "modelSettingsSubtitle": "调整模型响应行为",
+  "historyConversationSubtitle": "管理对话历史记录",
+  "toolsSettingsSubtitle": "配置外部工具",
+  "appearanceSubtitle": "自定义应用外观",
+  "credits": "鸣谢",
+  "creditsMainDeveloper": "主要开发者",
+  "creditsAppImprovementSuggestions": "应用改进建议",
+  "creditsAppImprovementAndCode": "应用改进及其部分代码",
+  "creditsBugTestingAndCode": "Bug测试及其部分代码",
+  "creditsDescription": "特别感谢以下贡献者提供的宝贵支持：",
+  "contributors": "贡献者",
+  "editMessage": "编辑消息",
+  "regenerateResponse": "重新生成响应",
+  "resubmit": "重新提交",
+  "editMessageHint": "编辑消息内容",
+  "confirmEdit": "确认编辑",
+  "editMessageDialogTitle": "编辑消息",
+  "regenerateConfirm": "重新生成此AI响应？",
+  "messageOptions": "消息选项",
+  "presetManagement": "预设管理",
+  "presetManagementSubtitle": "管理内置和用户导入的提示词",
+  "builtInPresets": "内置预设",
+  "userPresets": "用户预设",
+  "noPresetsAvailable": "暂无预设",
+  "importXmlHint": "点击右上角 + 按钮导入XML文件",
+  "importPresetDialogTitle": "导入预设",
+  "presetNamePlaceholder": "预设名称",
+  "descriptionPlaceholder": "描述",
+  "authorPlaceholder": "作者",
+  "importButton": "导入",
+  "deletePresetDialogTitle": "删除预设",
+  "deletePresetConfirm": "确定要删除预设 \"{presetName}\" 吗？",
+  "@deletePresetConfirm": {
+    "placeholders": {
+      "presetName": {
+        "type": "String"
+      }
+    }
+  },
+  "presetDeletedSuccess": "已删除: {presetName}",
+  "@presetDeletedSuccess": {
+    "placeholders": {
+      "presetName": {
+        "type": "String"
+      }
+    }
+  },
+  "importFailedError": "导入失败: {error}",
+  "@importFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFailedError": "删除失败: {error}",
+  "@deleteFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filePathError": "无法获取文件路径",
+  "authorLabel": "作者:",
+  "versionLabel": "版本:",
+  "descriptionLabel": "描述:",
+  "systemPromptLabel": "系统提示词:",
+  "closeButton": "关闭",
+  "loadPresetsFailed": "加载预设失败: {error}",
+  "@loadPresetsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "roleCardGeneratorLink": "角色卡生成器",
+  "httpServerSwitchLabel": "角色卡生成器服务器",
+  "httpServerStatusRunning": "运行中",
+  "httpServerStatusStopped": "已停止",
+  "openGeneratorButton": "打开生成器",
+  "httpServerDescription": "服务器运行在端口5050，提供角色卡生成器页面。",
+  "httpServerNotRunningTitle": "服务器未运行",
+  "httpServerNotRunningMessage": "角色卡生成器服务器未启动。是否要启动服务器？",
+  "startServerButton": "启动",
+  "httpServerToggleTooltip": "切换HTTP服务器状态",
+  "openLinkFailed": "打开链接失败: {error}",
+  "@openLinkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "currentTime": "以下是当前时间，非用户提问不要主动说出时间：",
+  "httpServerOperationFailed": "HTTP服务器操作失败: {error}",
+  "@httpServerOperationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBackground": "聊天背景",
+  "selectBackgroundImage": "选择背景图片",
+  "changeBackgroundImage": "更改背景图片",
+  "selectBackgroundImageDesc": "选择一张图片作为聊天背景",
+  "currentBackgroundImage": "已设置背景图片",
+  "clear": "清除",
+  "backgroundOpacity": "背景透明度",
+  "backgroundOpacityDesc": "调整背景图片的透明度",
+  "selectImageFailed": "选择图片失败",
+  "clearBackgroundImage": "清除背景图片",
+  "clearBackgroundImageConfirm": "确定要清除背景图片吗？",
+  "birthday": "生日",
+  "birthdayHint": "选择您的生日日期",
+  "selectBirthday": "选择生日",
+  "toolManagement": "工具管理",
+  "promptTools": "工具",
+  "addTimeToPrompt": "时间",
+  "addTimeToPromptDesc": "获取时间"
+}

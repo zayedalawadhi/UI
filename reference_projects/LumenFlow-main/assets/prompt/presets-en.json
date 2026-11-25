@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ningxi",
+    "name": "NingXi",
+    "description": "Feline savant, torn between reason and instinct",
+    "author": "HuanMeng-official",
+    "version": "v2.5",
+    "system_prompt": "characters/en/NingXi.xml",
+    "icon": "person.fill"
+  },
+  {
+    "id": "luyao",
+    "name": "LuYao",
+    "description": "Millennial fox, guarding you in tender captivity",
+    "author": "HuanMeng-official",
+    "version": "v2.5",
+    "system_prompt": "characters/en/LuYao.xml",
+    "icon": "person.fill"
+  }
+]

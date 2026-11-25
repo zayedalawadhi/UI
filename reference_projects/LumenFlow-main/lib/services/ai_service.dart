@@ -1,0 +1,318 @@
+import 'dart:async';
+import 'settings_service.dart';
+import 'user_service.dart';
+import '../models/message.dart';
+import '../models/attachment.dart';
+import '../models/user_profile.dart';
+import '../providers/ai_provider.dart';
+import '../providers/openai_provider.dart';
+import '../providers/gemini_provider.dart';
+import '../providers/deepseek_provider.dart';
+import '../providers/claude_provider.dart';
+import '../providers/siliconflow_provider.dart';
+import '../providers/minimax_provider.dart';
+import '../providers/zhipu_provider.dart';
+import '../providers/kimi_provider.dart';
+import '../providers/lmstudio_provider.dart';
+import '../providers/other_provider.dart';
+import '../providers/grok_provider.dart';
+import '../providers/openrouter_provider.dart';
+import '../providers/xiaomimimo_provider.dart';
+import '../l10n/app_localizations.dart';
+import '../utils/ai_tools/time_utils.dart';
+import 'package:intl/intl.dart';
+
+/// AI服务类，负责处理与AI模型的通信
+/// 支持文本对话、文件附件处理、流式输出等功能
+/// 提供统一的接口供聊天界面调用，隐藏不同API的差异
+///
+/// 重构说明：
+/// - 使用 Provider 模式将不同 API 的实现分离
+/// - 通过工厂模式根据 API 类型选择对应的 Provider
+/// - 简化了主服务类的职责，主要负责配置管理和 Provider 选择
+class AIService {
+  final SettingsService _settingsService = SettingsService();
+  final UserService _userService = UserService();
+
+  /// Provider 缓存
+  AIProvider? _cachedProvider;
+
+  /// 静态常量（为了向后兼容，从 AIProvider 重新导出）
+  static const int maxFileSizeForBase64 = AIProvider.maxFileSizeForBase64;
+  static const int maxFileSizeForTextExtraction = AIProvider.maxFileSizeForTextExtraction;
+  static const int maxTotalAttachmentsSize = AIProvider.maxTotalAttachmentsSize;
+
+  /// 获取 AI Provider 实例（工厂方法）
+  ///
+  /// 根据 API 类型返回对应的 Provider 实例，使用缓存避免重复创建
+  /// 当 API 配置变更时，需要重新创建 Provider 实例
+  Future<AIProvider> _getProvider() async {
+    final apiType = await _settingsService.getApiType();
+
+    // 如果缓存的 provider 类型匹配且配置未变化，直接返回
+    if (_cachedProvider != null) {
+      bool typeMatches = (apiType == 'gemini' && _cachedProvider is GeminiProvider) ||
+          (apiType == 'deepseek' && _cachedProvider is DeepSeekProvider) ||
+          (apiType == 'claude' && _cachedProvider is ClaudeProvider) ||
+          (apiType == 'siliconflow' && _cachedProvider is SiliconFlowProvider) ||
+          (apiType == 'minimax' && _cachedProvider is MiniMaxProvider) ||
+          (apiType == 'zhipu' && _cachedProvider is ZhiPuProvider) ||
+          (apiType == 'kimi' && _cachedProvider is KimiProvider) ||
+          (apiType == 'lmstudio' && _cachedProvider is LMStudioProvider) ||
+          (apiType == 'other' && _cachedProvider is OtherProvider) ||
+          (apiType == 'openai' && _cachedProvider is OpenAIProvider) ||
+          (apiType == 'grok' && _cachedProvider is GrokProvider) ||
+          (apiType == 'xiaomimimo' && _cachedProvider is XiaoMiMiMoProvider) ||
+          (apiType == 'openrouter' && _cachedProvider is OpenRouterProvider);
+
+      // 如果类型匹配，且配置未变更，使用缓存
+      // 注意：这里需要比较配置，但由于 Provider 内部每次都会重新读取设置，
+      // 我们可以简化逻辑，只在类型变化时重建
+      if (typeMatches && _cachedApiType == apiType) {
+        return _cachedProvider!;
+      }
+    }
+
+    // 创建新的 provider 实例
+    if (apiType == 'gemini') {
+      _cachedProvider = GeminiProvider();
+    } else if (apiType == 'deepseek') {
+      _cachedProvider = DeepSeekProvider();
+    } else if (apiType == 'claude') {
+      _cachedProvider = ClaudeProvider();
+    } else if (apiType == 'siliconflow') {
+      _cachedProvider = SiliconFlowProvider();
+    } else if (apiType == 'minimax') {
+      _cachedProvider = MiniMaxProvider();
+    } else if (apiType == 'zhipu') {
+      _cachedProvider = ZhiPuProvider();
+    } else if (apiType == 'kimi') {
+      _cachedProvider = KimiProvider();
+    } else if (apiType == 'lmstudio') {
+      _cachedProvider = LMStudioProvider();
+    } else if (apiType == 'other') {
+      _cachedProvider = OtherProvider();
+    } else if (apiType == 'grok') {
+      _cachedProvider = GrokProvider();
+    } else if (apiType == 'openrouter') {
+      _cachedProvider = OpenRouterProvider();
+    } else if (apiType == 'xiaomimimo') {
+      _cachedProvider = XiaoMiMiMoProvider();
+    } else {
+      _cachedProvider = OpenAIProvider();
+    }
+
+    // 记录当前 API 类型，用于缓存比较
+    _cachedApiType = apiType;
+    return _cachedProvider!;
+  }
+
+  // 缓存的 API 类型，用于检测配置变化
+  String? _cachedApiType;
+
+  /// 替换系统提示词中的变量占位符
+  ///
+  /// 参数:
+  ///   systemPrompt - 原始系统提示词
+  ///   userProfile - 用户配置对象
+  /// 返回值:
+  ///   替换变量后的系统提示词
+  String _replaceSystemPromptVariables(String systemPrompt, UserProfile userProfile) {
+    String result = systemPrompt.replaceAll('\${userProfile.username}', userProfile.username);
+    if (userProfile.gender != null) {
+      result = result.replaceAll('\${userProfile.gender}', userProfile.gender!);
+    } else {
+      // 如果性别为空，替换为空字符串
+      result = result.replaceAll('\${userProfile.gender}', '');
+    }
+    if (userProfile.birthday != null) {
+      final formattedDate = DateFormat.yMMMd().format(userProfile.birthday!);
+      result = result.replaceAll('\${userProfile.birthday}', formattedDate);
+    } else {
+      // 如果生日为空，替换为空字符串
+      result = result.replaceAll('\${userProfile.birthday}', '');
+    }
+    return result;
+  }
+
+  /// 构建完整的系统提示词
+  ///
+  /// 包含基础提示词和用户自定义提示词
+  Future<String> _buildSystemPrompt(String presetSystemPrompt, AppLocalizations l10n) async {
+    final userProfile = await _userService.getUserProfile();
+    final customSystemPrompt = await _settingsService.getCustomSystemPrompt();
+
+    // 决定使用哪个系统提示词：优先使用预设提示词
+    final systemPromptToUse = presetSystemPrompt.isNotEmpty
+        ? presetSystemPrompt
+        : customSystemPrompt;
+
+    // 使用本地化的基础系统提示词
+    String baseSystemPrompt = l10n.baseSystemPrompt(userProfile.username);
+    String fullSystemPrompt = baseSystemPrompt;
+    if (systemPromptToUse.isNotEmpty) {
+      fullSystemPrompt += systemPromptToUse;
+    }
+
+    // 替换系统提示词中的变量占位符
+    return _replaceSystemPromptVariables(fullSystemPrompt, userProfile);
+  }
+
+  /// 发送消息到AI模型（同步方式）
+  ///
+  /// 参数:
+  ///   message - 用户输入的文本消息
+  ///   chatHistory - 聊天历史记录（用于上下文）
+  ///   attachments - 附件列表（可选，默认为空）
+  ///   thinkingMode - 是否启用思考模式
+  ///   presetSystemPrompt - 预设系统提示词
+  ///   l10n - 国际化对象
+  /// 返回值:
+  ///   返回一个`Map<String, dynamic>`，包含AI模型的响应
+  ///   - 'reasoningContent': 思考过程内容（如果有）
+  ///   - 'content': 最终回答内容
+  /// 异常:
+  ///   抛出Exception当API密钥未配置或网络请求失败时
+  Future<Map<String, dynamic>> sendMessage(
+      String message, List<Message> chatHistory,
+      {List<Attachment> attachments = const [],
+      bool thinkingMode = false,
+      String presetSystemPrompt = '',
+      required AppLocalizations l10n}) async {
+    final apiKey = await _settingsService.getApiKey();
+    if (apiKey.isEmpty) {
+      throw Exception(l10n.configureApiKeyFirst);
+    }
+
+    final provider = await _getProvider();
+    final temperature = await _settingsService.getTemperature();
+    final maxTokens = await _settingsService.getMaxTokens();
+    final systemPrompt = await _buildSystemPrompt(presetSystemPrompt, l10n);
+    final addTimeToPrompt = await _settingsService.getAddTimeToPrompt();
+
+    // 根据设置决定是否添加当前时间信息到用户消息
+    final messageToSend = addTimeToPrompt
+        ? '$message\n\n${l10n.currentTime}${TimeUtils.now()}'
+        : message;
+
+    try {
+      return await provider.sendMessage(
+        message: messageToSend,
+        chatHistory: chatHistory,
+        attachments: attachments,
+        systemPrompt: systemPrompt,
+        temperature: temperature,
+        maxTokens: maxTokens,
+        thinkingMode: thinkingMode,
+        l10n: l10n,
+      );
+    } catch (e) {
+      throw _handleError(e, l10n);
+    }
+  }
+
+  /// 发送消息到AI模型（流式方式）
+  ///
+  /// 参数:
+  ///   message - 用户输入的文本消息
+  ///   chatHistory - 聊天历史记录（用于上下文）
+  ///   attachments - 附件列表（可选，默认为空）
+  ///   thinkingMode - 是否启用思考模式
+  ///   presetSystemPrompt - 预设系统提示词
+  ///   l10n - 国际化对象
+  /// 返回值:
+  ///   返回一个`Stream<Map<String, dynamic>>`，实时输出AI模型的响应片段
+  ///   Map包含 'type' 和 'content' 字段，type可以是 'reasoning' 或 'answer'
+  /// 异常:
+  ///   抛出Exception当API密钥未配置或网络请求失败时
+  Stream<Map<String, dynamic>> sendMessageStreaming(
+      String message, List<Message> chatHistory,
+      {List<Attachment> attachments = const [],
+      bool thinkingMode = false,
+      String presetSystemPrompt = '',
+      required AppLocalizations l10n}) async* {
+    final apiKey = await _settingsService.getApiKey();
+    if (apiKey.isEmpty) {
+      throw Exception(l10n.configureApiKeyFirst);
+    }
+
+    final provider = await _getProvider();
+    final temperature = await _settingsService.getTemperature();
+    final maxTokens = await _settingsService.getMaxTokens();
+    final systemPrompt = await _buildSystemPrompt(presetSystemPrompt, l10n);
+    final addTimeToPrompt = await _settingsService.getAddTimeToPrompt();
+
+    // 根据设置决定是否添加当前时间信息到用户消息
+    final messageToSend = addTimeToPrompt
+        ? '$message\n\n${l10n.currentTime}${TimeUtils.now()}'
+        : message;
+
+    try {
+      yield* provider.sendMessageStreaming(
+        message: messageToSend,
+        chatHistory: chatHistory,
+        attachments: attachments,
+        systemPrompt: systemPrompt,
+        temperature: temperature,
+        maxTokens: maxTokens,
+        thinkingMode: thinkingMode,
+        l10n: l10n,
+      );
+    } catch (e) {
+      throw _handleError(e, l10n);
+    }
+  }
+
+  /// 生成对话标题
+  ///
+  /// 参数:
+  ///   messages - 对话消息列表
+  ///   l10n - 国际化对象
+  /// 返回值:
+  ///   生成的对话标题（简短摘要）
+  /// 异常:
+  ///   抛出Exception当API密钥未配置或网络请求失败时
+  Future<String> generateConversationTitle(List<Message> messages, {required AppLocalizations l10n}) async {
+    final apiKey = await _settingsService.getApiKey();
+    if (apiKey.isEmpty) {
+      throw Exception(l10n.configureApiKeyFirst);
+    }
+
+    final provider = await _getProvider();
+
+    try {
+      return await provider.generateConversationTitle(messages, l10n: l10n);
+    } catch (e) {
+      throw _handleError(e, l10n);
+    }
+  }
+
+  /// 统一错误处理
+  ///
+  /// 将各种错误转换为用户友好的异常消息
+  Exception _handleError(dynamic e, AppLocalizations l10n) {
+    // 如果已经是 API 错误，直接重新抛出
+    if (e.toString().contains('API错误: ') || e.toString().contains('API Error: ') ||
+        e.toString().contains('Gemini API错误: ') || e.toString().contains('Gemini API Error: ')) {
+      return e as Exception;
+    }
+
+    // 根据错误类型提供更详细的错误信息
+    final errorMsg = e.toString();
+    if (errorMsg.contains('timeout') || errorMsg.contains('Timeout')) {
+      return Exception(l10n.requestTimeout(e.toString()));
+    } else if (errorMsg.contains('socket') || errorMsg.contains('Socket')) {
+      return Exception(l10n.networkConnectionFailed(e.toString()));
+    } else if (errorMsg.contains('handshake') || errorMsg.contains('TLS') || errorMsg.contains('SSL')) {
+      return Exception(l10n.securityConnectionFailed(e.toString()));
+    } else if (errorMsg.contains('Connection') || errorMsg.contains('connection')) {
+      return Exception(l10n.connectionError(e.toString()));
+    } else if (errorMsg.contains('Http') || errorMsg.contains('http')) {
+      return Exception(l10n.httpProtocolError(e.toString()));
+    } else if (e is Exception) {
+      return e;
+    } else {
+      return Exception(l10n.networkCommunicationFailed(e.toString()));
+    }
+  }
+}

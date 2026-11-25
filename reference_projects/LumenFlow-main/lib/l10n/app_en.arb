@@ -1,0 +1,762 @@
+{
+  "@@locale": "en",
+  "appTitle": "LumenFlow",
+  "appSubtitle": "Chat With Your AI",
+  "chat": "Chat",
+  "settings": "Settings",
+  "about": "About",
+  "conversations": "Conversations",
+  "newConversation": "New Conversation",
+  "noConversations": "No conversations yet",
+  "createNewConversation": "Create new conversation",
+  "aiAssistant": "AI Assistant",
+  "startChatting": "Start chatting with AI!",
+  "pleaseConfigureAPI": "Please configure API settings to start chatting",
+  "settingsButton": "Settings",
+  "needConfiguration": "Configuration Required",
+  "configureAPIPrompt": "Please configure API endpoint and key in settings",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "save": "Save",
+  "delete": "Delete",
+  "edit": "Edit",
+  "ok": "OK",
+  "goToSettings": "Go to Settings",
+  "clearConversation": "Clear Current Conversation",
+  "clearConversationConfirm": "Are you sure you want to clear all messages in the current conversation?",
+  "deleteConversation": "Delete Conversation",
+  "deleteConversationConfirm": "Are you sure you want to delete conversation \"{title}\"? This action cannot be undone.",
+  "@deleteConversationConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "editConversationTitle": "Edit Conversation Title",
+  "enterConversationTitle": "Enter conversation title",
+  "saveSuccess": "Saved Successfully",
+  "settingsSaved": "Settings have been saved",
+  "saveFailed": "Save Failed",
+  "saveError": "Error saving settings: {error}",
+  "@saveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSettings": "Reset Settings",
+  "resetSettingsConfirm": "Are you sure you want to restore default settings? This will clear all current configurations.",
+  "exportSettings": "Export Settings",
+  "exportSuccess": "Export Successful",
+  "exportLocation": "Settings have been successfully exported to {location}:\n{path}",
+  "@exportLocation": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFailed": "Export Failed",
+  "exportError": "Error exporting settings: {error}\n\nPlease ensure the app has storage permission and check available storage space.",
+  "@exportError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importSettings": "Import Settings",
+  "importSettingsConfirm": "This will overwrite current settings. Are you sure you want to import?",
+  "importSuccess": "Import Successful",
+  "settingsImported": "Settings have been successfully imported.",
+  "importFailed": "Import Failed",
+  "importError": "Error importing settings: {error}",
+  "@importError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "error": "Error",
+  "responseInterrupted": "Response interrupted, app may have exited unexpectedly",
+  "yesterday": "Yesterday",
+  "daysAgo": "{days} days ago",
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "editTitle": "Edit Title",
+  "deleteConversation2": "Delete Conversation",
+  "userInfo": "User Information",
+  "userProfile": "User Profile",
+  "userProfileDesc": "Set avatar and username",
+  "basicSettings": "Basic Settings",
+  "apiType": "API Type",
+  "openaiApi": "OpenAI API",
+  "geminiApi": "Gemini API",
+  "deepseekApi": "DeepSeek API",
+  "claudeApi": "Claude API",
+  "siliconflowApi": "SiliconFlow API",
+  "minimaxApi": "MiniMax API",
+  "zhipuApi": "ZhipuAI API",
+  "kimiApi": "Kimi API",
+  "lmsApi": "LM-Studio API",
+  "grokApi": "Grok API",
+  "openrouterApi": "OpenRouter API",
+  "otherApi": "Other API",
+  "mimoApi": "XiaoMi MiMo API",
+  "apiTypeDesc": "Select AI service provider",
+  "apiEndpoint": "API Endpoint",
+  "apiEndpointPlaceholder": "Enter API endpoint URL",
+  "apiEndpointDesc": "e.g.: https://api.openai.com/v1",
+  "apiKey": "API Key",
+  "apiKeyPlaceholder": "Enter API key",
+  "apiKeyDesc": "Authentication key obtained from AI service provider",
+  "modelSettings": "Model Settings",
+  "model": "Model",
+  "modelPlaceholder": "Enter model name",
+  "modelDesc": "e.g.: gpt-5, deepseek-chat",
+  "maxTokens": "Max Tokens",
+  "maxTokensPlaceholder": "Enter max tokens",
+  "maxTokensDesc": "Limit the length of single response, recommended 6000-10000",
+  "systemPrompt": "System Prompt",
+  "systemPromptPlaceholder": "Enter System Prompt",
+  "systemPromptDesc": "e.g.: Always answer in Chinese",
+  "temperature": "Temperature",
+  "temperatureDesc": "Control response randomness, 0.0-2.0, higher value means more creative responses",
+  "historyConversation": "History Conversation",
+  "enableHistory": "Enable History",
+  "enableHistoryDesc": "When enabled, AI will remember previous conversation context and provide more coherent responses",
+  "historyRounds": "History Rounds",
+  "historyRoundsPlaceholder": "Enter number of history rounds",
+  "historyRoundsDesc": "Number of conversation rounds AI remembers, recommended 5-20 rounds. Too many may exceed token limit",
+  "conversationTitle": "Conversation Title",
+  "autoGenerateTitle": "Auto Generate Title",
+  "autoGenerateTitleDesc": "After several rounds of conversation, AI will automatically generate title based on content",
+  "generateTiming": "Generate Timing",
+  "generateTimingDesc": "Set how many rounds of conversation before auto-generating title",
+  "rounds": "rounds",
+  "appearance": "APP Appearance",
+  "followSystem": "Follow System Settings",
+  "followSystemDesc": "Automatically follow system color mode",
+  "appColor": "App Color",
+  "lightMode": "Light Mode",
+  "darkMode": "Dark Mode",
+  "followSystemSetting": "Following system ({mode})",
+  "@followSystemSetting": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "selectColorMode": "Select app color mode",
+  "others": "Others",
+  "resetToDefault": "Reset to Default Settings",
+  "commonApiEndpoints": "Common API Endpoints",
+  "commonApiEndpointsContent": "OpenAI: https://api.openai.com/v1\n\nDeepSeek: https://api.deepseek.com\n\nAlibaba Cloud: https://dashscope.aliyuncs.com/api/v1\n\nPlease fill in the corresponding endpoint address based on the AI service provider you use.",
+  "commonModels": "Common Models",
+  "commonModelsContent": "OpenAI:\n• gpt-5\n\nDeepSeek:\n• deepseek-chat\n• deepseek-reasoner\n\nPlease select the corresponding model based on your API endpoint.",
+  "appInfo": "App Information",
+  "version": "Version",
+  "buildDate": "Build Date",
+  "developer": "Developer",
+  "features": "Features",
+  "intelligentConversation": "Intelligent Conversation",
+  "intelligentConversationDesc": "Support natural language conversations with various AI models",
+  "fileProcessing": "File Processing",
+  "fileProcessingDesc": "Support uploading multiple file formats such as images and documents",
+  "historyRecords": "History Records",
+  "historyRecordsDesc": "Automatically save conversation history with context memory",
+  "customSettings": "Custom Settings",
+  "customSettingsDesc": "Flexibly configure API parameters, themes and personalized options",
+  "licenses": "Licenses",
+  "sponsor": "Sponsor",
+  "sponsorDesc": "If you find this app helpful, please scan the code to sponsor and support development",
+  "copyright": "© 2026 幻梦official",
+  "copyrightNotice": "This application is for learning and research purposes only",
+  "copyrightTerms": "Please ensure compliance with relevant API service terms before use",
+  "profileSaved": "User profile has been saved",
+  "saveProfileError": "Error saving user profile: {error}",
+  "@saveProfileError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pickAvatarFailed": "Failed to pick avatar",
+  "takePhotoFailed": "Failed to take photo",
+  "selectEmojiAvatar": "Select Emoji Avatar",
+  "selectAvatar": "Select Avatar",
+  "selectFromGallery": "Select from Gallery",
+  "takePhoto": "Take Photo",
+  "selectEmoji": "Select Emoji",
+  "tapToChangeAvatar": "Tap to change avatar",
+  "username": "Username",
+  "usernameHint": "AI will use this name to address you",
+  "enterYourUsername": "Enter your username",
+  "gender": "Gender",
+  "genderHint": "Select your gender",
+  "male": "Male",
+  "female": "Female",
+  "selectGender": "Select gender",
+  "aboutUserProfile": "About User Profile",
+  "aboutUserProfileContent": "• Avatar: Choose a photo or emoji as your avatar, displayed in chat interface\n• Username: AI will use this name to address you in conversations\n• All information is stored locally only, never uploaded to server",
+  "selectPresetRole": "Select Preset Role",
+  "selectPresetRoleMessage": "Select a preset role to apply the corresponding system prompt",
+  "closePresetMode": "Close Preset Mode",
+  "continueAction": "Continue",
+  "deepThinking": "Deep Thinking",
+  "rolePlay": "Role Play",
+  "language": "Language",
+  "interfaceLanguage": "Interface Language",
+  "selectInterfaceLanguage": "Select app interface language",
+  "thinkChain": "Chain of Thinking",
+  "expandChain": "View reasoning process",
+  "downloadDirectory": "Download Directory",
+  "externalStorageDirectory": "External Storage Directory",
+  "appDocumentsDirectory": "App Documents Directory",
+  "imagePreview": "Image Preview",
+  "unableToLoadImage": "Unable to load image",
+  "errorPrefix": "Error",
+  "fileTooLarge": "File Too Large",
+  "fileTooLargeMessage": "Total size of selected files {size} exceeds {limit} limit. Please select smaller files.",
+  "@fileTooLargeMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTooLargeWarning": "File Too Large Warning",
+  "fileTooLargeWarningMessage": "The following files exceed {limit} limit and may not be processed correctly:\n\n{files}\n\nContinue uploading?",
+  "@fileTooLargeWarningMessage": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "noValidFiles": "No Valid Files",
+  "noValidFilesMessage": "No files were successfully processed. Please try again.",
+  "selectFileFailed": "Select File Failed",
+  "selectFileFailedMessage": "Error: {error}",
+  "@selectFileFailedMessage": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "user": "User",
+  "ai": "AI",
+  "unknownError": "Unknown error",
+  "attachmentInfo": "Attachment: {fileName} ({fileSize}, {mimeType})",
+  "@attachmentInfo": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentCannotRead": " - Cannot read content",
+  "unknownMimeType": "Unknown type",
+  "responseBlocked": "Response blocked by safety filter",
+  "apiError": "API Error: {message} (Status code: {statusCode})",
+  "@apiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "configureApiKeyFirst": "Please configure API key in settings first",
+  "selectModelFirst": "Please select a model first",
+  "messageInputPlaceholder": "Type a message...",
+  "configureApiSettingsFirst": "Please configure API settings first",
+  "baseSystemPrompt": "\"{username}\" is user's name, please use this name appropriately in the conversation and respond in English",
+  "@baseSystemPrompt": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "requestTimeout": "Request timeout: Server response took too long, please check network connection or try again later. Error details: {error}",
+  "@requestTimeout": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkConnectionFailed": "Network connection failed: Unable to connect to server, please check network connection. Error details: {error}",
+  "@networkConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "securityConnectionFailed": "Security connection failed: SSL/TLS handshake failed, please check system time or network settings. Error details: {error}",
+  "@securityConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionError": "Connection error: Network connection problem occurred, please check network settings. Error details: {error}",
+  "@connectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "httpProtocolError": "HTTP protocol error: Request processing failed, please try again later. Error details: {error}",
+  "@httpProtocolError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCommunicationFailed": "Network communication failed: {error}",
+  "@networkCommunicationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileNotFound": "File {fileName} does not exist or has been deleted",
+  "@providerFileNotFound": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileTooLarge": "File {fileName} ({fileSize}) is too large to process",
+  "@providerFileTooLarge": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileProcessError": "Error processing file {fileName}: {error}",
+  "@providerFileProcessError": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "providerFileContent": "File: {fileName} ({fileSize})\nContent:\n{content}",
+  "@providerFileContent": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "providerAttachmentCannotRead": "Attachment: {fileName} ({fileSize}, {mimeType}) - Cannot read content",
+  "@providerAttachmentCannotRead": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "providerAttachmentInfo": "Attachment: {fileName} ({fileSize}, {mimeType})",
+  "@providerAttachmentInfo": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "fileSize": {
+        "type": "String"
+      },
+      "mimeType": {
+        "type": "String"
+      }
+    }
+  },
+  "providerTotalSizeExceeded": "Total attachment size exceeds {limit}MB limit",
+  "@providerTotalSizeExceeded": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "providerInvalidResponseFormat": "API returned invalid response format",
+  "providerMissingMessageField": "API response is missing message field",
+  "providerInvalidResponseFormatWithCode": "API Error: Invalid response format (Status code: {statusCode})",
+  "@providerInvalidResponseFormatWithCode": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerApiError": "API Error: {message} (Status code: {statusCode})",
+  "@providerApiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerStreamingTimeout": "Streaming response timeout: No new data received for {seconds} seconds",
+  "@providerStreamingTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "providerUnknownError": "Unknown error",
+  "providerUser": "User",
+  "providerAi": "AI",
+  "providerTitleGenSystemPrompt": "Generate a short, accurate English title based on the user’s language and conversation content. No more than 15 words. Only return the title, without quotes or other formatting.",
+  "providerTitleGenUserPrompt": "Please generate a short English title based on the conversation content.:\n\n{conversationSummary}",
+  "@providerTitleGenUserPrompt": {
+    "placeholders": {
+      "conversationSummary": {
+        "type": "String"
+      }
+    }
+  },
+  "providerMultimediaNotSupported": "\nNote: DeepSeek does not support processing multimedia files such as videos and audio",
+  "providerGeminiInvalidResponse": "Gemini API returned invalid response format",
+  "providerGeminiMissingCandidates": "Gemini API response is missing candidates field",
+  "providerGeminiInvalidFormat": "Invalid Gemini API response format",
+  "providerGeminiError": "Gemini API Error: {message} (Status code: {statusCode})",
+  "@providerGeminiError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerGeminiStreamingTimeout": "Gemini streaming response timeout: No new data received for {seconds} seconds",
+  "@providerGeminiStreamingTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "providerGeminiInvalidFormatWithCode": "Gemini API Error: Invalid response format (Status code: {statusCode})",
+  "@providerGeminiInvalidFormatWithCode": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "providerResponseBlocked": "Response blocked by safety filter",
+  "platformAndModel": "Platforms & Models",
+  "platformAndModelDesc": "Manage multiple AI platforms and model configurations",
+  "addPlatform": "Add Platform",
+  "editPlatform": "Edit Platform",
+  "platformType": "Platform Type",
+  "platformNamePlaceholder": "Platform name",
+  "endpointPlaceholder": "API endpoint URL",
+  "apiKeyPlaceholder": "API key",
+  "configured": "Configured",
+  "notConfigured": "Not Configured",
+  "models": "models",
+  "available": "Available",
+  "current": "Current",
+  "currentModel": "Current Model",
+  "manageModels": "Manage Models",
+  "refreshModels": "Refresh Models",
+  "noModelsAvailable": "No available models",
+  "noModelSelected": "No model selected",
+  "modelsRefreshed": "Model list refreshed",
+  "refreshModelsError": "Failed to refresh models: {error}",
+  "@refreshModelsError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlatform": "Delete Platform",
+  "deletePlatformConfirm": "Are you sure you want to delete platform \"{name}\"?",
+  "@deletePlatformConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToPlatform": "Switch to this platform",
+  "switchedToPlatform": "Switched to {name}",
+  "@switchedToPlatform": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addModelTitle": "Add Model",
+  "modelNamePh": "Model name",
+  "addModelBtn": "Add",
+  "deleteModelTitle": "Delete Model",
+  "deleteModelConfirm": "Are you sure you want to delete model \"{model}\"?",
+  "@deleteModelConfirm": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteModelBtn": "Delete Selected",
+  "selectModelToDelete": "Please select a model to delete first",
+  "add": "Add",
+  "delete": "Delete",
+  "addNewModel": "Add new model",
+  "clickAddToCreate": "Tap the + button above to add a model",
+  "noPlatformsConfigured": "No platforms configured",
+  "addPlatformHint": "Tap the + button in the top right to add your first AI platform",
+  "exportConversation": "Export Conversation",
+  "exportFormat": "Export Format",
+  "exportFormatTxt": "Plain Text (.txt)",
+  "exportFormatJson": "JSON (.json)",
+  "exportFormatLumenflow": "Lumenflow (.lumenflow)",
+  "exportFormatPdf": "PDF (.pdf)",
+  "exportConversationSuccess": "Conversation exported successfully",
+  "exportConversationFailed": "Conversation export failed",
+  "exportConversationError": "Error exporting conversation: {error}",
+  "@exportConversationError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportConversationTitle": "Conversation Title: ",
+  "exportCreatedTime": "Created Time: ",
+  "exportUpdatedTime": "Updated Time: ",
+  "exportMessageCount": "Message Count: ",
+  "exportReasoningProcess": "[Reasoning Process]",
+  "exportAttachments": "[Attachments: {count}]",
+  "@exportAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBytes": "bytes",
+  "exportConversationNotFound": "Conversation not found",
+  "exportThinkingProcess": "Thinking Process",
+  "exportAttachmentsLabel": "Attachments",
+  "notificationSettings": "Notification Settings",
+  "enableNotification": "Enable Notifications",
+  "enableNotificationDesc": "Receive notification when AI response is completed",
+  "dataManagement": "Data Management",
+  "liveUpdateAIResponse": "Response",
+  "enableLiveUpdate": "Live Update",
+  "enableLiveUpdateDesc": "Show Android 16 live update notification during AI response",
+  "languageChanged": "Language Changed",
+  "restartAppToApplyLanguage": "Please restart the app to apply the language change",
+  "loading": "Loading",
+  "copyMessage": "Copy message",
+  "copySuccess": "Copied to clipboard",
+  "copyFailed": "Copy failed",
+  "copyError": "Copy error: {error}",
+  "@copyError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "copySuccessTitle": "Copy Success",
+  "copyFailedTitle": "Copy Failed",
+  "copyCode": "Copy",
+  "copied": "Copied",
+  "aiResponseDisclaimer": "Content is for reference only, please verify carefully",
+  "advancedSettings": "Advanced",
+  "advancedSettingsSubtitle": "Configure app behavior",
+  "userProfileSubtitle": "Personalize your account",
+  "platformAndModelSubtitle": "Configure AI platforms and models",
+  "apiTypeSubtitle": "Set up API connection parameters",
+  "modelSettingsSubtitle": "Adjust model response behavior",
+  "historyConversationSubtitle": "Manage conversation history",
+  "toolsSettingsSubtitle": "Configure external tools",
+  "appearanceSubtitle": "Customize app appearance",
+  "credits": "Credits",
+  "creditsMainDeveloper": "Main Developer",
+  "creditsAppImprovementSuggestions": "App Improvement Suggestions",
+  "creditsAppImprovementAndCode": "App Improvement and Partial Code",
+  "creditsBugTestingAndCode": "Bug Testing and Partial Code",
+  "creditsDescription": "Special thanks to the following contributors for their invaluable support:",
+  "contributors": "Contributors",
+  "editMessage": "Edit message",
+  "regenerateResponse": "Regenerate response",
+  "resubmit": "Resubmit",
+  "editMessageHint": "Edit message content",
+  "confirmEdit": "Confirm edit",
+  "editMessageDialogTitle": "Edit message",
+  "regenerateConfirm": "Regenerate this AI response?",
+  "messageOptions": "Message options",
+  "presetManagement": "Preset Management",
+  "presetManagementSubtitle": "Manage built-in and user-imported prompts",
+  "builtInPresets": "Built-in Presets",
+  "userPresets": "User Presets",
+  "noPresetsAvailable": "No presets available",
+  "importXmlHint": "Tap the + button in the top right to import XML files",
+  "importPresetDialogTitle": "Import Preset",
+  "presetNamePlaceholder": "Preset Name",
+  "descriptionPlaceholder": "Description",
+  "authorPlaceholder": "Author",
+  "importButton": "Import",
+  "deletePresetDialogTitle": "Delete Preset",
+  "deletePresetConfirm": "Are you sure you want to delete preset \"{presetName}\"?",
+  "@deletePresetConfirm": {
+    "placeholders": {
+      "presetName": {
+        "type": "String"
+      }
+    }
+  },
+  "presetDeletedSuccess": "Deleted: {presetName}",
+  "@presetDeletedSuccess": {
+    "placeholders": {
+      "presetName": {
+        "type": "String"
+      }
+    }
+  },
+  "importFailedError": "Import failed: {error}",
+  "@importFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFailedError": "Delete failed: {error}",
+  "@deleteFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "filePathError": "Unable to get file path",
+  "authorLabel": "Author:",
+  "versionLabel": "Version:",
+  "descriptionLabel": "Description:",
+  "systemPromptLabel": "System Prompt:",
+  "closeButton": "Close",
+  "loadPresetsFailed": "Failed to load presets: {error}",
+  "@loadPresetsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "roleCardGeneratorLink": "Role Card Generator",
+  "httpServerSwitchLabel": "Role Card Generator Server",
+  "httpServerStatusRunning": "Running",
+  "httpServerStatusStopped": "Stopped",
+  "openGeneratorButton": "Open Generator",
+  "httpServerDescription": "Server running on port 5050, serving the role card generator page.",
+  "httpServerNotRunningTitle": "Server Not Running",
+  "httpServerNotRunningMessage": "The role card generator server is not running. Do you want to start the server?",
+  "startServerButton": "Start",
+  "httpServerToggleTooltip": "Toggle HTTP server status",
+  "openLinkFailed": "Failed to open link: {error}",
+  "@openLinkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "currentTime": "The following is the current time; do not proactively state the time unless the user asks:",
+  "httpServerOperationFailed": "HTTP server operation failed: {error}",
+  "@httpServerOperationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBackground": "Chat Background",
+  "selectBackgroundImage": "Select Background Image",
+  "changeBackgroundImage": "Change Background Image",
+  "selectBackgroundImageDesc": "Select an image as chat background",
+  "currentBackgroundImage": "Background image set",
+  "clear": "Clear",
+  "backgroundOpacity": "Background Opacity",
+  "backgroundOpacityDesc": "Adjust background image transparency",
+  "selectImageFailed": "Failed to select image",
+  "clearBackgroundImage": "Clear Background Image",
+  "clearBackgroundImageConfirm": "Are you sure you want to clear the background image?",
+  "birthday": "Birthday",
+  "birthdayHint": "Select your birthday date",
+  "selectBirthday": "Select Birthday",
+  "toolManagement": "Tool Management",
+  "promptTools": "Tools",
+  "addTimeToPrompt": "Time",
+  "addTimeToPromptDesc": "Get time"
+}

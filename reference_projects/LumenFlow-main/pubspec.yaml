@@ -1,0 +1,51 @@
+name: lumen_flow
+description: "Chat With Your AI"
+publish_to: "none"
+version: 2.4.0+240
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  shared_preferences: ^2.5.4
+  intl: any
+  flutter_markdown_plus: ^1.0.7
+  image_picker: ^1.2.1
+  file_picker: ^10.3.10
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  flutter_svg: ^2.2.4
+  pdf: ^3.11.3
+  archive: ^4.0.9
+  url_launcher: ^6.3.2
+  flutter_local_notifications: ^21.0.0
+  sqlite3: ^3.2.0
+  window_manager: ^0.5.1
+  auto_orientation_v2: ^2.3.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/prompt/
+    - assets/prompt/characters/zh/
+    - assets/prompt/characters/en/
+    - assets/prompt/characters/ja/
+    - assets/prompt/characters/ko/
+    - assets/logo.png
+    - assets/collection_code.png
+    - assets/platform/
+    - assets/image/
+    - assets/gen/generator.html
+    - pubspec.yaml

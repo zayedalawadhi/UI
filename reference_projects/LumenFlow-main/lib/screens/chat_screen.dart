@@ -1,0 +1,1542 @@
+import 'package:flutter/cupertino.dart';
+import 'dart:io';
+import 'dart:async';
+import '../l10n/app_localizations.dart';
+import '../models/message.dart';
+import '../models/attachment.dart';
+import '../models/conversation.dart';
+import '../models/prompt_preset.dart';
+import '../models/user_profile.dart';
+import '../services/ai_service.dart';
+import '../services/conversation_service.dart';
+import '../services/settings_service.dart';
+import '../services/notification_service.dart';
+import '../services/live_update_service.dart';
+import '../services/prompt_service.dart';
+import '../services/user_service.dart';
+import '../widgets/message_bubble.dart';
+import '../widgets/chat_input.dart';
+import 'settings_screen.dart';
+import 'conversation_list_screen.dart';
+
+/// 主聊天界面，用户与AI进行交互的核心屏幕
+///
+/// 功能特性:
+/// - 显示对话消息列表
+/// - 处理用户输入和文件附件
+/// - 调用AI服务获取响应
+/// - 管理对话历史记录
+/// - 支持流式输出显示
+/// - 提供设置和对话管理功能
+///
+/// 设计模式:
+/// 使用StatefulWidget管理本地状态，包括消息列表、加载状态、当前对话等
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+/// ChatScreen的状态类，管理界面的所有状态和业务逻辑
+///
+/// 状态变量:
+/// - _messages: 当前对话的消息列表
+/// - _isLoading: 是否正在加载AI响应
+/// - _isConfigured: 应用是否已完成配置（API密钥等）
+/// - _currentConversation: 当前对话对象
+/// - _currentTitle: 当前对话标题
+///
+/// 服务实例:
+/// - _aiService: AI服务，处理与AI模型的通信
+/// - _conversationService: 对话服务，管理对话的CRUD操作
+/// - _settingsService: 设置服务，读取应用配置
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+  final List<Message> _messages = [];
+  final ScrollController _scrollController = ScrollController();
+  final AIService _aiService = AIService();
+  final ConversationService _conversationService = ConversationService();
+  final SettingsService _settingsService = SettingsService();
+  final NotificationService _notificationService = NotificationService();
+  final LiveUpdateService _liveUpdateService = LiveUpdateService();
+  final PromptService _promptService = PromptService();
+  final UserService _userService = UserService();
+
+  bool _isLoading = false;
+  bool _isConfigured = false;
+  bool _thinkingMode = false;
+  bool _liveUpdateEnabled = true;
+  bool _promptPresetEnabled = false;
+  String _currentPresetId = '';
+  List<PromptPreset> _presets = [];
+  Conversation? _currentConversation;
+  String _currentTitle = '';
+  bool _autoTitleGenerated = false; // 是否已经自动生成过标题
+  String _currentModel = ''; // 当前选中的模型
+  UserProfile? _userProfile; // 全局用户信息，预加载避免每个气泡重复加载
+
+  // 聊天背景设置
+  String _backgroundImagePath = SettingsService.defaultBackgroundImagePath;
+  double _backgroundImageOpacity = SettingsService.defaultBackgroundImageOpacity;
+
+  Timer? _saveTimer; // 防抖保存定时器
+  Timer? _setStateTimer; // 批量setState定时器
+  bool _pendingStateUpdate = false; // 是否有待处理的state更新
+  bool _isUserScrolling = false; // 用户是否正在手动滚动
+  VoidCallback? _scrollListener; // 滚动监听器
+
+  // AI生成控制相关变量
+  StreamSubscription<Map<String, dynamic>>? _streamSubscription; // 当前流式响应的订阅
+  bool _isGenerating = false; // 是否正在生成AI回复
+
+  // 对话加载控制
+  bool _isLoadingConversation = false; // 防止重复加载对话
+
+  @override
+  void initState() {
+    super.initState();
+    // 添加生命周期观察者
+    WidgetsBinding.instance.addObserver(this);
+
+    // 监听用户滚动状态
+    _scrollListener = () {
+      _isUserScrolling = _scrollController.position.isScrollingNotifier.value;
+    };
+    _scrollController.addListener(_scrollListener!);
+
+    /// 初始化状态
+    /// 1. 检查API配置是否完成
+    /// 2. 加载最近使用的对话或创建新对话
+    _initializeApp();
+  }
+
+  /// 初始化应用：检查配置并加载当前对话
+  Future<void> _initializeApp() async {
+    await _checkConfiguration();
+
+    // 加载当前对话（使用统一的入口）
+    final currentConversationId =
+        await _conversationService.getCurrentConversationId();
+
+    if (currentConversationId != null) {
+      await _setCurrentConversation(currentConversationId);
+    } else {
+      await _createNewConversation();
+    }
+  }
+
+  @override
+  void dispose() {
+    // 取消所有定时器
+    _saveTimer?.cancel();
+    _setStateTimer?.cancel();
+    // 取消流订阅
+    _streamSubscription?.cancel();
+    _streamSubscription = null;
+    // 移除滚动监听器
+    if (_scrollListener != null) {
+      _scrollController.removeListener(_scrollListener!);
+      _scrollListener = null;
+    }
+    // 移除生命周期观察者
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    // 监听应用前后台状态变化
+    switch (state) {
+      case AppLifecycleState.resumed:
+        // 应用回到前台
+        _notificationService.setAppForegroundState(true);
+        debugPrint('应用回到前台');
+        break;
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+        // 应用进入后台或隐藏
+        _notificationService.setAppForegroundState(false);
+        debugPrint('应用进入后台');
+        break;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 只处理依赖变化（Theme / Provider / Locale），不重建业务数据
+    _loadCurrentModel();
+    _loadBackgroundSettings();
+  }
+
+  /// 检查应用配置状态
+  ///
+  /// 调用设置服务检查API密钥等必要配置是否已设置
+  /// 更新_isConfigured状态变量，控制界面显示和交互
+  /// 同时预加载用户头像，避免每个消息气泡重复加载
+  Future<void> _checkConfiguration() async {
+    final configured = await _settingsService.isConfigured();
+    final thinkingMode = await _settingsService.getThinkingMode();
+    final liveUpdateEnabled = await _settingsService.getLiveUpdateEnabled();
+    final promptPresetEnabled = await _settingsService.getPromptPresetEnabled();
+    final currentPresetId = await _settingsService.getPromptPresetId();
+    final presets = await _promptService.loadPresets();
+    // 预加载用户头像，避免每个消息气泡重复加载
+    final userProfile = await _userService.getUserProfile();
+    // 加载聊天背景设置
+    final backgroundImagePath = await _settingsService.getBackgroundImagePath();
+    final backgroundImageOpacity = await _settingsService.getBackgroundImageOpacity();
+    // 调试日志：检查加载的预设
+    debugPrint('Loaded ${presets.length} preset(s)');
+    for (final preset in presets) {
+      final length = preset.systemPrompt.length;
+      final preview = length > 50 ? '${preset.systemPrompt.substring(0, 50)}...' : preset.systemPrompt;
+      debugPrint('Preset: ${preset.name}, systemPrompt length: $length, starts with: "$preview"');
+    }
+
+    setState(() {
+      _isConfigured = configured;
+      _thinkingMode = thinkingMode;
+      _liveUpdateEnabled = liveUpdateEnabled;
+      _promptPresetEnabled = promptPresetEnabled;
+      _currentPresetId = currentPresetId;
+      _presets = presets;
+      _userProfile = userProfile;
+      _backgroundImagePath = backgroundImagePath;
+      _backgroundImageOpacity = backgroundImageOpacity;
+    });
+
+    // 加载当前模型
+    await _loadCurrentModel();
+  }
+
+  /// 设置当前对话（统一的对话加载入口）
+  ///
+  /// 根据对话ID从数据库加载完整对话（包含消息），更新界面状态
+  /// 这是所有对话切换操作的唯一入口点
+  Future<void> _setCurrentConversation(String conversationId) async {
+    // 防止重复加载对话
+    if (_isLoadingConversation) {
+      return;
+    }
+
+    // 如果已经是当前对话，且对话不为空，则跳过加载
+    if (_currentConversation?.id == conversationId && _messages.isNotEmpty) {
+      return;
+    }
+
+    _isLoadingConversation = true;
+
+    try {
+      final l10n = AppLocalizations.of(context)!;
+      final fullConversation =
+          await _conversationService.getConversationById(conversationId);
+
+      if (!mounted || fullConversation == null) {
+        return;
+      }
+
+      // 清理不完整的消息：将状态为sending的AI消息标记为error
+      final processedMessages = <Message>[];
+      for (final message in fullConversation.messages) {
+        if (!message.isUser && message.status == MessageStatus.sending) {
+          // 如果AI消息处于sending状态，说明上次会话可能异常中断
+          // 如果消息内容为空，完全删除该消息；否则标记为error并保留已有内容
+          if (message.content.isEmpty) {
+            // 内容为空，完全删除
+            continue;
+          } else {
+            // 有部分内容，标记为error并添加提示
+            processedMessages.add(message.copyWith(
+              status: MessageStatus.error,
+              content: '${message.content}\n\n[${l10n.responseInterrupted}]',
+            ));
+          }
+        } else {
+          processedMessages.add(message);
+        }
+      }
+
+      setState(() {
+        _currentConversation = fullConversation;
+        _messages
+          ..clear()
+          ..addAll(processedMessages);
+        _currentTitle = fullConversation.title;
+        _autoTitleGenerated = false; // 重置标题生成标志
+      });
+
+      // 保存处理后的对话，确保状态更新持久化
+      if (processedMessages.length != fullConversation.messages.length) {
+        await _conversationService.updateConversation(
+          fullConversation.copyWith(messages: processedMessages),
+        );
+      }
+
+      _scrollToBottom();
+    } finally {
+      _isLoadingConversation = false;
+    }
+  }
+
+  /// 创建新的对话
+  ///
+  /// 调用对话服务创建新的对话对象
+  /// 重置消息列表和对话标题，更新状态
+  Future<void> _createNewConversation() async {
+    final l10n = AppLocalizations.of(context)!;
+    final conversation = await _conversationService.createNewConversation(
+      title: l10n.newConversation,
+    );
+    setState(() {
+      _currentConversation = conversation;
+      _messages.clear();
+      _currentTitle = conversation.title;
+      _autoTitleGenerated = false; // 重置标题生成标志
+    });
+  }
+
+  /// 保存当前对话
+  ///
+  /// 将当前消息列表和更新时间保存到对话对象中
+  /// 调用对话服务更新数据库中的对话记录
+  Future<void> _saveCurrentConversation() async {
+    if (_currentConversation != null) {
+      final updatedConversation = _currentConversation!.copyWith(
+        messages: List.from(_messages),
+        updatedAt: DateTime.now(),
+      );
+      await _conversationService.updateConversation(updatedConversation);
+      setState(() {
+        _currentConversation = updatedConversation;
+      });
+    }
+  }
+
+  /// 防抖保存对话（流式输出期间使用）
+  ///
+  /// 使用定时器防抖，确保至少每500ms保存一次
+  /// 避免流式输出时每个chunk都触发IO操作，同时保证崩溃时最多丢失500ms的内容
+  void _debouncedSaveConversation() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 500), () {
+      _saveCurrentConversation();
+    });
+  }
+
+  /// 批量setState（流式输出期间使用）
+  ///
+  /// 使用定时器合并多个setState调用，减少UI重绘次数
+  /// 每100ms最多触发一次setState，提高流式输出时的流畅度
+  void _batchedSetState(VoidCallback fn) {
+    fn(); // 先执行函数更新数据
+    if (!_pendingStateUpdate) {
+      _pendingStateUpdate = true;
+      _setStateTimer = Timer(const Duration(milliseconds: 100), () {
+        if (mounted) {
+          setState(() {}); // 触发一次UI更新
+        }
+        _pendingStateUpdate = false;
+      });
+    }
+  }
+
+  /// 滚动消息列表到底部
+  ///
+  /// 使用ScrollController滚动到最大滚动位置
+  /// 添加平滑动画效果（300毫秒，easeOut曲线）
+  /// 如果用户正在手动滚动，则跳过自动滚动
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients && !_isUserScrolling) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  /// 处理用户选择的附件
+  ///
+  /// 参数:
+  ///   attachments - 用户选择的附件列表
+  /// 说明:
+  ///   附件已由ChatInput组件管理，此处无需处理
+  Future<void> _handleAttachmentsSelected(List<Attachment> attachments) async {
+    // 附件已由ChatInput组件管理，此处无需处理
+    // 保留此方法以保持回调兼容性
+  }
+
+  /// 处理思考模式开关变化
+  ///
+  /// 参数:
+  ///   enabled - 思考模式是否启用
+  /// 说明:
+  ///   更新思考模式状态变量，未来可以保存到设置中
+  void _handleThinkingModeChanged(bool enabled) {
+    setState(() {
+      _thinkingMode = enabled;
+    });
+    // 保存到设置服务
+    _settingsService.setThinkingMode(enabled);
+  }
+
+  /// 处理预设提示词模式开关变化
+  void _handlePromptPresetEnabledChanged(bool enabled) {
+    setState(() {
+      _promptPresetEnabled = enabled;
+    });
+    // 保存到设置服务
+    _settingsService.setPromptPresetEnabled(enabled);
+    // 当关闭预设模式时，清空预设ID
+    if (!enabled) {
+      _settingsService.setPromptPresetId('');
+      setState(() {
+        _currentPresetId = '';
+      });
+    }
+  }
+
+  /// 处理预设选择变化
+  void _handlePresetSelected(String presetId) {
+    setState(() {
+      _currentPresetId = presetId;
+    });
+    // 保存到设置服务
+    _settingsService.setPromptPresetId(presetId);
+    // 如果预设模式未启用，自动启用
+    if (!_promptPresetEnabled) {
+      _handlePromptPresetEnabledChanged(true);
+    }
+  }
+
+  /// 自动生成对话标题
+  ///
+  /// 在对话达到指定轮次后，调用AI生成更准确的标题
+  Future<void> _generateAutoTitle() async {
+    // 检查是否启用自动标题生成
+    final autoTitleEnabled = await _settingsService.getAutoTitleEnabled();
+    if (!autoTitleEnabled) return;
+
+    // 如果已经生成过标题，不再生成
+    if (_autoTitleGenerated) return;
+
+    // 获取配置的生成轮次
+    final autoTitleRounds = await _settingsService.getAutoTitleRounds();
+
+    // 计算实际对话轮次（用户消息数量）
+    final userMessageCount = _messages.where((msg) => msg.isUser).length;
+
+    // 检查是否达到生成轮次
+    if (userMessageCount >= autoTitleRounds) {
+      try {
+        if (!mounted) return;
+        final l10n = AppLocalizations.of(context)!;
+        // 调用AI服务生成标题
+        final newTitle = await _aiService.generateConversationTitle(_messages, l10n: l10n);
+
+        // 更新对话标题
+        if (_currentConversation != null && newTitle.isNotEmpty) {
+          await _conversationService.updateConversationTitle(
+              _currentConversation!.id, newTitle);
+          setState(() {
+            _currentTitle = newTitle;
+            _currentConversation = _currentConversation!.copyWith(title: newTitle);
+            _autoTitleGenerated = true; // 标记已生成
+          });
+        }
+      } catch (e) {
+        // 生成标题失败不影响对话继续
+        debugPrint('自动生成标题失败: $e');
+      }
+    }
+  }
+
+  /// 发送消息到AI模型并处理响应
+  ///
+  /// 参数:
+  ///   content - 用户输入的文本内容
+  ///   attachments - 附件列表（可选）
+  /// 流程:
+  ///   1. 验证输入（非空文本或附件）
+  ///   2. 检查应用配置状态
+  ///   3. 创建用户消息对象并添加到消息列表
+  ///   4. 如果是第一条消息，生成对话标题
+  ///   5. 调用AI服务的流式接口获取响应
+  ///   6. 实时更新AI消息内容（流式输出）
+  ///   7. 处理完成和错误状态
+  ///   8. 保存对话到本地存储
+  Future<void> _sendMessage(String content,
+      {List<Attachment> attachments = const [], bool skipUserMessage = false}) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (content.trim().isEmpty && attachments.isEmpty) return;
+
+    if (!_isConfigured) {
+      _showConfigurationDialog();
+      return;
+    }
+
+    // 获取预设提示词内容（如果预设模式启用）
+    String presetSystemPrompt = '';
+    if (_promptPresetEnabled && _currentPresetId.isNotEmpty) {
+      debugPrint('Preset mode enabled, currentPresetId: $_currentPresetId');
+      debugPrint('Available presets count: ${_presets.length}');
+      for (final p in _presets) {
+        debugPrint('  - ${p.id}: ${p.name}, systemPrompt length: ${p.systemPrompt.length}');
+      }
+
+      final preset = _presets.firstWhere(
+        (preset) => preset.id == _currentPresetId,
+        orElse: () => PromptPreset(id: '', name: '', description: '', author: '', version: '', systemPrompt: ''),
+      );
+      if (preset.id.isNotEmpty) {
+        presetSystemPrompt = preset.systemPrompt;
+        debugPrint('Found preset: ${preset.name}, systemPrompt: ${preset.systemPrompt.length > 50 ? '${preset.systemPrompt.substring(0, 50)}...' : preset.systemPrompt}');
+      } else {
+        debugPrint('Preset not found for id: $_currentPresetId');
+      }
+    } else {
+      debugPrint('Preset mode disabled or no preset selected. enabled: $_promptPresetEnabled, presetId: $_currentPresetId');
+    }
+    debugPrint('Final presetSystemPrompt to use: ${presetSystemPrompt.isNotEmpty ? "length: ${presetSystemPrompt.length}" : "empty"}');
+
+    Message? userMessage;
+    if (!skipUserMessage) {
+      userMessage = Message(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        content: content,
+        isUser: true,
+        timestamp: DateTime.now(),
+        attachments: attachments,
+      );
+
+      setState(() {
+        _messages.add(userMessage!);
+        _isLoading = true;
+      });
+
+      if (_messages.length == 1 && _currentConversation != null) {
+        final newTitle = Conversation.generateTitle(content);
+        await _conversationService.updateConversationTitle(
+            _currentConversation!.id, newTitle);
+        setState(() {
+          _currentTitle = newTitle;
+          _currentConversation = _currentConversation!.copyWith(title: newTitle);
+        });
+      }
+    } else {
+      setState(() {
+        _isLoading = true;
+      });
+    }
+
+    _scrollToBottom();
+    await _saveCurrentConversation();
+
+    // 启动Android 16 Live Update通知（如果可用）
+    if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+      await _liveUpdateService.startLiveUpdate(title: l10n.liveUpdateAIResponse);
+    }
+
+    final aiMessageId = DateTime.now().millisecondsSinceEpoch.toString();
+    var aiMessageIndex = _messages.length;
+
+    setState(() {
+      _messages.add(Message(
+        id: aiMessageId,
+        content: '',
+        reasoningContent: null,
+        isUser: false,
+        timestamp: DateTime.now(),
+        status: MessageStatus.sending,
+      ));
+      _isLoading = false;
+      aiMessageIndex = _messages.length - 1;
+    });
+    _scrollToBottom();
+
+    try {
+      // 计算要排除的消息数量：如果跳过了用户消息，只排除AI消息（1条），否则排除用户和AI消息（2条）
+      final messagesToExclude = skipUserMessage ? 1 : 2;
+      final historyMessages = _messages.length >= messagesToExclude
+          ? _messages.sublist(0, _messages.length - messagesToExclude)
+          : <Message>[];
+
+      final stream = _aiService.sendMessageStreaming(content, historyMessages,
+          attachments: attachments, thinkingMode: _thinkingMode,
+          presetSystemPrompt: presetSystemPrompt, l10n: l10n);
+      final reasoningBuffer = StringBuffer();
+      final answerBuffer = StringBuffer();
+      int receivedChunks = 0;
+
+      // 使用StreamSubscription替代await for循环，以便可以取消
+      _streamSubscription = stream.listen(
+        (chunk) {
+          // 如果是第一个chunk，设置生成状态
+          if (receivedChunks == 0) {
+            setState(() {
+              _isGenerating = true;
+            });
+          }
+
+          receivedChunks++;
+          final type = chunk['type'] as String;
+          final chunkContent = chunk['content'] as String? ?? '';
+
+          if (type == 'reasoning') {
+            reasoningBuffer.write(chunkContent);
+          } else if (type == 'answer') {
+            answerBuffer.write(chunkContent);
+          } else {
+            // 未知类型，作为答案处理
+            answerBuffer.write(chunkContent);
+          }
+
+          // 实时更新 Live Update 通知内容
+          if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+            _liveUpdateService.updateContent(answerBuffer.toString());
+          }
+
+          // 使用批量setState合并多次更新，减少UI重绘
+          _batchedSetState(() {
+            _messages[aiMessageIndex] = Message(
+              id: aiMessageId,
+              content: answerBuffer.toString(),
+              reasoningContent: reasoningBuffer.toString(),
+              isUser: false,
+              timestamp: _messages[aiMessageIndex].timestamp,
+              status: MessageStatus.sending,
+            );
+          });
+          // 使用防抖保存，避免每次chunk都触发IO操作
+          _debouncedSaveConversation();
+        },
+        onError: (error) {
+          // 处理流错误
+          _handleStreamError(error, aiMessageIndex, aiMessageId, l10n);
+        },
+        onDone: () async {
+          try {
+            // 流式输出结束，处理完成逻辑
+            await _handleStreamCompletion(
+              aiMessageIndex: aiMessageIndex,
+              aiMessageId: aiMessageId,
+              answerBuffer: answerBuffer,
+              reasoningBuffer: reasoningBuffer,
+              receivedChunks: receivedChunks,
+              l10n: l10n,
+            );
+          } catch (e) {
+            // 处理流完成时的错误
+            _handleStreamError(e, aiMessageIndex, aiMessageId, l10n);
+          }
+        },
+        cancelOnError: true,
+      );
+    } catch (e) {
+      // 清理流订阅和生成状态
+      _streamSubscription = null;
+      setState(() {
+        _isGenerating = false;
+      });
+
+      // 停止Live Update通知（如果还在运行）
+      if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+        await _liveUpdateService.stopLiveUpdate();
+      }
+
+      debugPrint('AI消息发送错误: $e');
+      debugPrint(e.toString());
+      setState(() {
+        _messages[aiMessageIndex] = Message(
+          id: aiMessageId,
+          content: '${l10n.errorPrefix}: ${e.toString().replaceAll('Exception: ', '')}',
+          reasoningContent: null,
+          isUser: false,
+          timestamp: _messages[aiMessageIndex].timestamp,
+          status: MessageStatus.error,
+        );
+      });
+    }
+
+    // 取消防抖定时器并立即保存，确保最后状态被持久化
+    _saveTimer?.cancel();
+    _scrollToBottom();
+    await _saveCurrentConversation();
+
+    // 尝试自动生成标题
+    await _generateAutoTitle();
+  }
+
+  /// 处理流式响应完成逻辑
+  Future<void> _handleStreamCompletion({
+    required int aiMessageIndex,
+    required String aiMessageId,
+    required StringBuffer answerBuffer,
+    required StringBuffer reasoningBuffer,
+    required int receivedChunks,
+    required AppLocalizations l10n,
+  }) async {
+    // 清理流订阅
+    _streamSubscription = null;
+
+    // 更新生成状态
+    setState(() {
+      _isGenerating = false;
+    });
+
+    // 如果没有收到任何chunk，显示错误
+    if (receivedChunks == 0) {
+      // 停止Live Update通知
+      if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+        await _liveUpdateService.stopLiveUpdate();
+      }
+      // 更新消息状态为错误
+      setState(() {
+        _messages[aiMessageIndex] = Message(
+          id: aiMessageId,
+          content: '${l10n.errorPrefix}: API未返回任何响应内容',
+          reasoningContent: null,
+          isUser: false,
+          timestamp: _messages[aiMessageIndex].timestamp,
+          status: MessageStatus.error,
+        );
+      });
+      return;
+    }
+
+    // 流式输出结束，先标记 Live Update 完成
+    if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+      await _liveUpdateService.complete();
+    }
+
+    // 然后更新消息状态
+    setState(() {
+      _messages[aiMessageIndex] = Message(
+        id: aiMessageId,
+        content: answerBuffer.toString(),
+        reasoningContent: reasoningBuffer.toString(),
+        isUser: false,
+        timestamp: _messages[aiMessageIndex].timestamp,
+        status: MessageStatus.sent,
+      );
+    });
+
+    // 发送通知（如果通知已启用且应用不在前台）
+    final notificationEnabled = await _settingsService.getNotificationEnabled();
+    if (notificationEnabled) {
+      await _notificationService.showAIResponseCompleted(
+        answerBuffer.toString(),
+        conversationTitle: _currentTitle,
+      );
+    }
+  }
+
+  /// 处理流式响应错误
+  void _handleStreamError(dynamic e, int aiMessageIndex, String aiMessageId, AppLocalizations l10n) {
+    // 清理流订阅和生成状态
+    _streamSubscription = null;
+    setState(() {
+      _isGenerating = false;
+    });
+
+    // 停止Live Update通知（如果还在运行）
+    if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+      _liveUpdateService.stopLiveUpdate();
+    }
+
+    debugPrint('AI消息流式响应错误: $e');
+    setState(() {
+      _messages[aiMessageIndex] = Message(
+        id: aiMessageId,
+        content: '${l10n.errorPrefix}: ${e.toString().replaceAll('Exception: ', '')}',
+        reasoningContent: null,
+        isUser: false,
+        timestamp: _messages[aiMessageIndex].timestamp,
+        status: MessageStatus.error,
+      );
+    });
+  }
+
+  /// 停止AI生成
+  void _stopGenerating() {
+    if (_streamSubscription != null) {
+      _streamSubscription!.cancel();
+      _streamSubscription = null;
+
+      // 更新生成状态
+      setState(() {
+        _isGenerating = false;
+      });
+
+      // 停止Live Update通知（如果还在运行）
+      if (Platform.isAndroid && _liveUpdateService.isAvailable && _liveUpdateEnabled) {
+        _liveUpdateService.stopLiveUpdate();
+      }
+
+      // 如果当前有AI消息正在生成，将其标记为已停止
+      for (int i = _messages.length - 1; i >= 0; i--) {
+        if (!_messages[i].isUser && _messages[i].status == MessageStatus.sending) {
+          setState(() {
+            _messages[i] = Message(
+              id: _messages[i].id,
+              content: _messages[i].content,
+              reasoningContent: _messages[i].reasoningContent,
+              isUser: false,
+              timestamp: _messages[i].timestamp,
+              status: MessageStatus.stopped,
+            );
+          });
+          break;
+        }
+      }
+
+      debugPrint('用户手动停止了AI生成');
+    }
+  }
+
+  /// 通过消息ID查找消息索引
+  int _findMessageIndexById(String messageId) {
+    for (int i = 0; i < _messages.length; i++) {
+      if (_messages[i].id == messageId) return i;
+    }
+    return -1;
+  }
+
+  /// 编辑用户消息
+  Future<void> _editUserMessage(Message message) async {
+    final l10n = AppLocalizations.of(context)!;
+    final textController = TextEditingController(text: message.content);
+
+    // 显示编辑对话框
+    final editedContent = await showCupertinoDialog<String>(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(l10n.editMessageDialogTitle),
+        content: CupertinoTextField(
+          controller: textController,
+          placeholder: l10n.editMessageHint,
+          maxLines: 5,
+          minLines: 1,
+          autofocus: true,
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: Text(l10n.cancel),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          CupertinoDialogAction(
+            child: Text(l10n.confirmEdit),
+            onPressed: () {
+              Navigator.of(context).pop(textController.text.trim());
+            },
+          ),
+        ],
+      ),
+    );
+
+    if (editedContent != null && editedContent.trim().isNotEmpty && editedContent != message.content) {
+      await _resubmitMessage(message, editedContent);
+    }
+  }
+
+  /// 重新提交消息（编辑后或原样重新提交）
+  Future<void> _resubmitMessage(Message message, String newContent) async {
+    // 停止当前正在进行的生成
+    if (_isGenerating) {
+      _stopGenerating();
+    }
+
+    final messageIndex = _findMessageIndexById(message.id);
+    if (messageIndex == -1) {
+      debugPrint('消息未找到: ${message.id}');
+      return;
+    }
+
+    // 更新用户消息内容（如果编辑过）
+    if (newContent != message.content) {
+      setState(() {
+        _messages[messageIndex] = message.copyWith(content: newContent);
+      });
+    }
+
+    // 删除该消息之后的所有消息（包括对应的AI响应）
+    setState(() {
+      _messages.removeRange(messageIndex + 1, _messages.length);
+    });
+
+    // 重新发送消息，保留原始附件，跳过用户消息添加
+    await _sendMessage(newContent, attachments: message.attachments, skipUserMessage: true);
+  }
+
+  /// 重新生成AI响应
+  Future<void> _regenerateAiResponse(Message message) async {
+    final l10n = AppLocalizations.of(context)!;
+
+    // 确认对话框
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(l10n.regenerateResponse),
+        content: Text(l10n.regenerateConfirm),
+        actions: [
+          CupertinoDialogAction(
+            child: Text(l10n.cancel),
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          CupertinoDialogAction(
+            child: Text(l10n.confirm),
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    // 停止当前正在进行的生成
+    if (_isGenerating) {
+      _stopGenerating();
+    }
+
+    final messageIndex = _findMessageIndexById(message.id);
+    if (messageIndex == -1) {
+      debugPrint('消息未找到: ${message.id}');
+      return;
+    }
+
+    // 删除当前的AI消息
+    setState(() {
+      _messages.removeAt(messageIndex);
+    });
+
+    // 查找前一条用户消息
+    if (messageIndex > 0 && _messages[messageIndex - 1].isUser) {
+      final userMessage = _messages[messageIndex - 1];
+      // 使用前一条用户消息重新发送，保留原始附件，跳过用户消息添加
+      await _sendMessage(userMessage.content, attachments: userMessage.attachments, skipUserMessage: true);
+    }
+  }
+
+  /// 显示配置提示对话框
+  ///
+  /// 当用户尝试发送消息但应用未配置API密钥时显示
+  /// 提供选项：取消或跳转到设置界面
+  void _showConfigurationDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(l10n.needConfiguration),
+        content: Text(l10n.configureAPIPrompt),
+        actions: [
+          CupertinoDialogAction(
+            child: Text(l10n.cancel),
+            onPressed: () => Navigator.pop(context),
+          ),
+          CupertinoDialogAction(
+            child: Text(l10n.goToSettings),
+            onPressed: () {
+              Navigator.pop(context);
+              _openSettings();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 打开设置界面
+  ///
+  /// 使用CupertinoPageRoute导航到SettingsScreen
+  /// 返回后重新检查配置状态
+  Future<void> _openSettings() async {
+    await Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (context) => const SettingsScreen(),
+      ),
+    );
+    _checkConfiguration();
+  }
+
+  /// 打开对话列表界面
+  ///
+  /// 导航到ConversationListScreen并传递回调函数
+  /// 当用户选择对话时，接收对话ID并加载对应的对话数据
+  Future<void> _openConversationList() async {
+    await Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (context) => ConversationListScreen(
+          onConversationSelected: (conversationId) {
+            if (conversationId != null) {
+              // 使用统一的入口加载对话
+              _setCurrentConversation(conversationId);
+            } else {
+              _createNewConversation();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 清除当前对话的所有消息
+  ///
+  /// 显示确认对话框，用户确认后清空消息列表并保存对话
+  Future<void> _clearCurrentConversation() async {
+    final l10n = AppLocalizations.of(context)!;
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(l10n.clearConversation),
+        content: Text(l10n.clearConversationConfirm),
+        actions: [
+          CupertinoDialogAction(
+            child: Text(l10n.cancel),
+            onPressed: () => Navigator.pop(context),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            child: Text(l10n.delete),
+            onPressed: () async {
+              Navigator.pop(context);
+              setState(() {
+                _messages.clear();
+              });
+              await _saveCurrentConversation();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    /// 构建聊天界面布局
+    /// 包含：导航栏、消息列表、输入框、配置提示等组件
+    return CupertinoPageScaffold(
+      navigationBar: CupertinoNavigationBar(
+        leading: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _openConversationList,
+          child: const Icon(CupertinoIcons.chat_bubble_2),
+        ),
+        middle: Text(_currentTitle.isEmpty ? l10n.aiAssistant : _currentTitle),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _createNewConversation,
+              child: const Icon(CupertinoIcons.add),
+            ),
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: _showMoreOptions,
+              child: const Icon(CupertinoIcons.ellipsis),
+            ),
+          ],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // 背景层
+          if (_backgroundImagePath.isNotEmpty)
+            Positioned.fill(
+              child: Opacity(
+                opacity: _backgroundImageOpacity,
+                child: Image.file(
+                  File(_backgroundImagePath),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+
+          // 原有界面层
+          SafeArea(
+            child: Column(
+              children: [
+                if (!_isConfigured)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    color: CupertinoColors.systemYellow.withValues(alpha: 0.2),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          CupertinoIcons.exclamationmark_triangle,
+                          color: CupertinoColors.systemOrange,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(l10n.pleaseConfigureAPI),
+                        ),
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: _openSettings,
+                          child: Text(l10n.settingsButton),
+                        ),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: _messages.isEmpty
+                      ? _buildEmptyState()
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _messages.length + (_isLoading ? 1 : 0),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          // 性能优化配置
+                          addAutomaticKeepAlives: true, // 启用自动保持活动状态
+                          addRepaintBoundaries: true,   // 隔离重绘，避免整个列表重绘
+                          cacheExtent: 500,              // 预渲染屏幕外 500 像素的消息
+                          itemBuilder: (context, index) {
+                            if (index == _messages.length && _isLoading) {
+                              return const TypingIndicator();
+                            }
+                            return MessageBubble(
+                              message: _messages[index],
+                              userProfile: _userProfile,
+                              onEdit: _editUserMessage,
+                              onRegenerate: _regenerateAiResponse,
+                              onResubmit: (msg) => _resubmitMessage(msg, msg.content),
+                            );
+                          },
+                        ),
+                ),
+                ChatInput(
+                  onSendMessage: (content, attachments) => _sendMessage(content, attachments: attachments),
+                  onStopGenerating: _stopGenerating,
+                  onAttachmentsSelected: _handleAttachmentsSelected,
+                  enabled: _isConfigured,
+                  thinkingMode: _thinkingMode,
+                  onThinkingModeChanged: _handleThinkingModeChanged,
+                  promptPresetEnabled: _promptPresetEnabled,
+                  onPromptPresetEnabledChanged: _handlePromptPresetEnabledChanged,
+                  currentPresetId: _currentPresetId,
+                  onPresetSelected: _handlePresetSelected,
+                  presets: _presets,
+                  onShowModelSelector: _showModelSelector,
+                  currentModelName: _currentModel,
+                  isGenerating: _isGenerating,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构建空状态界面
+  ///
+  /// 当消息列表为空时显示，包含图标和提示文本
+  Widget _buildEmptyState() {
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            CupertinoIcons.chat_bubble_2,
+            size: 64,
+            color: CupertinoColors.systemGrey,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.startChatting,
+            style: const TextStyle(
+              fontSize: 18,
+              color: CupertinoColors.systemGrey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 加载当前模型
+  Future<void> _loadCurrentModel() async {
+    final currentPlatform = await _settingsService.getCurrentPlatform();
+    if (currentPlatform != null && currentPlatform.defaultModel.isNotEmpty) {
+      setState(() {
+        _currentModel = currentPlatform.defaultModel;
+      });
+    } else {
+      // 如果没有配置平台，使用旧版本的模型设置
+      final oldModel = await _settingsService.getModel();
+      setState(() {
+        _currentModel = oldModel;
+      });
+    }
+  }
+
+  /// 加载聊天背景设置
+  Future<void> _loadBackgroundSettings() async {
+    final backgroundImagePath = await _settingsService.getBackgroundImagePath();
+    final backgroundImageOpacity = await _settingsService.getBackgroundImageOpacity();
+    if (mounted) {
+      setState(() {
+        _backgroundImagePath = backgroundImagePath;
+        _backgroundImageOpacity = backgroundImageOpacity;
+      });
+    }
+  }
+
+  /// 显示模型选择器
+  ///
+  /// 显示底部菜单让用户选择模型
+  Future<void> _showModelSelector() async {
+    final currentPlatform = await _settingsService.getCurrentPlatform();
+
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+
+    if (currentPlatform == null) {
+      if (mounted) {
+        showCupertinoDialog(
+          context: context,
+          builder: (context) => CupertinoAlertDialog(
+            title: const Text('未配置平台'),
+            content: const Text('请先在设置中配置AI平台'),
+            actions: [
+              CupertinoDialogAction(
+                child: Text(l10n.ok),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    final availableModels = currentPlatform.availableModels;
+
+    if (availableModels.isEmpty) {
+      if (mounted) {
+        showCupertinoDialog(
+          context: context,
+          builder: (context) => CupertinoAlertDialog(
+            title: const Text('暂无可用模型'),
+            content: const Text('当前平台没有可用的模型列表，请在设置中刷新模型列表'),
+            actions: [
+              CupertinoDialogAction(
+                child: Text(l10n.ok),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    if (!mounted) return;
+
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text(l10n.currentModel),
+        message: Text(currentPlatform.name),
+        actions: availableModels.map((model) {
+          return CupertinoActionSheetAction(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  _getModelIcon(currentPlatform.type),
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(model),
+                if (model == currentPlatform.defaultModel) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    CupertinoIcons.checkmark_alt,
+                    color: CupertinoColors.systemBlue,
+                    size: 20,
+                  ),
+                ],
+              ],
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              _selectModel(model);
+            },
+          );
+        }).toList(),
+        cancelButton: CupertinoActionSheetAction(
+          child: Text(l10n.cancel),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  /// 根据平台类型获取图标
+  IconData _getModelIcon(String platformType) {
+    return CupertinoIcons.cube_box;
+  }
+
+  /// 选择模型
+  Future<void> _selectModel(String model) async {
+    final currentPlatform = await _settingsService.getCurrentPlatform();
+    if (currentPlatform == null) return;
+
+    // 获取最新的平台数据，确保可用模型列表是最新的
+    final latestPlatform = await _settingsService.getPlatformById(currentPlatform.id);
+    if (latestPlatform == null) return;
+
+    // 更新当前平台的默认模型，保持现有的可用模型列表
+    await _settingsService.updatePlatformModels(
+      currentPlatform.id,
+      latestPlatform.availableModels, // 使用最新的可用模型列表
+      newDefaultModel: model,
+    );
+
+    // 同步更新全局模型设置，确保AIService使用正确的模型
+    await _settingsService.setModel(model);
+
+    // 重新加载当前模型
+    await _loadCurrentModel();
+  }
+
+  /// 显示更多选项菜单
+  ///
+  /// 显示底部操作菜单，包含设置和清除对话等选项
+  void _showMoreOptions() {
+    final l10n = AppLocalizations.of(context)!;
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        actions: [
+          CupertinoActionSheetAction(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(CupertinoIcons.settings, size: 20),
+                const SizedBox(width: 8),
+                Text(l10n.settings),
+              ],
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              _openSettings();
+            },
+          ),
+          CupertinoActionSheetAction(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(CupertinoIcons.arrow_down_doc, size: 20),
+                const SizedBox(width: 8),
+                Text(l10n.exportConversation),
+              ],
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              _showExportFormatDialog();
+            },
+          ),
+          CupertinoActionSheetAction(
+            isDestructiveAction: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(CupertinoIcons.clear, size: 20),
+                const SizedBox(width: 8),
+                Text(l10n.clearConversation),
+              ],
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              _clearCurrentConversation();
+            },
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          child: Text(l10n.cancel),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  void _showExportFormatDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text(l10n.exportFormat),
+        actions: [
+          CupertinoActionSheetAction(
+            child: Text(l10n.exportFormatTxt),
+            onPressed: () {
+              Navigator.pop(context);
+              _exportCurrentConversation('txt');
+            },
+          ),
+          CupertinoActionSheetAction(
+            child: Text(l10n.exportFormatJson),
+            onPressed: () {
+              Navigator.pop(context);
+              _exportCurrentConversation('json');
+            },
+          ),
+          CupertinoActionSheetAction(
+            child: Text(l10n.exportFormatLumenflow),
+            onPressed: () {
+              Navigator.pop(context);
+              _exportCurrentConversation('lumenflow');
+            },
+          ),
+          CupertinoActionSheetAction(
+            child: Text(l10n.exportFormatPdf),
+            onPressed: () {
+              Navigator.pop(context);
+              _exportCurrentConversation('pdf');
+            },
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          child: Text(l10n.cancel),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportCurrentConversation(String format) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_currentConversation == null) {
+      showCupertinoDialog(
+        context: context,
+        builder: (context) => CupertinoAlertDialog(
+          title: Text(l10n.exportConversationFailed),
+          content: const Text('当前没有对话可以导出'),
+          actions: [
+            CupertinoDialogAction(
+              child: Text(l10n.ok),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    try {
+      List<int> bytes;
+      String fileName;
+
+      // 使用新的导出方法（包含附件）
+      bytes = await _conversationService.exportConversationWithAttachments(_currentConversation!.id, format, l10n);
+
+      // 生成文件名（包含时间戳确保唯一性）
+      final safeTitle = _currentConversation!.title.replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(' ', '_');
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      if (format == 'pdf') {
+        fileName = '${safeTitle}_$timestamp.pdf';
+      } else {
+        // 对于ZIP文件，在文件名中包含原始格式信息
+        fileName = '${safeTitle}_$timestamp.$format.zip';
+      }
+
+      // 保存文件
+      final result = await _conversationService.saveExportFile(fileName, bytes);
+      final filePath = result['filePath']!;
+      final locationType = result['locationType']!;
+
+      // 根据位置类型获取本地化的目录名称
+      String locationName;
+      switch (locationType) {
+        case 'download':
+          locationName = l10n.downloadDirectory;
+          break;
+        case 'external':
+          locationName = l10n.externalStorageDirectory;
+          break;
+        case 'app':
+          locationName = l10n.appDocumentsDirectory;
+          break;
+        default:
+          locationName = l10n.downloadDirectory;
+      }
+
+      // 显示成功消息
+      if (mounted) {
+        showCupertinoDialog(
+          context: context,
+          builder: (context) => CupertinoAlertDialog(
+            title: Text(l10n.exportConversationSuccess),
+            content: Text(l10n.exportLocation(locationName, filePath)),
+            actions: [
+              CupertinoDialogAction(
+                child: Text(l10n.ok),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        showCupertinoDialog(
+          context: context,
+          builder: (context) => CupertinoAlertDialog(
+            title: Text(l10n.exportConversationFailed),
+            content: Text(l10n.exportConversationError(e.toString())),
+            actions: [
+              CupertinoDialogAction(
+                child: Text(l10n.ok),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+  }
+}
+
+/// 打字指示器组件，显示AI正在输入的状态
+///
+/// 显示一个包含活动指示器的灰色气泡，表示AI正在生成响应
+class TypingIndicator extends StatelessWidget {
+  const TypingIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    /// 构建打字指示器UI
+    /// 包含一个灰色圆角矩形背景和Cupertino活动指示器
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: CupertinoColors.systemGrey5,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const CupertinoActivityIndicator(),
+          ),
+        ],
+      ),
+    );
+  }
+}
